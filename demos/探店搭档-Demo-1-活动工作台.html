@@ -222,6 +222,7 @@ tr:last-child td { border-bottom:0; }
 .task-card { display:grid; grid-template-columns:1fr auto; gap:9px 14px; border-top:1px solid var(--line); padding:15px 17px; align-items:start; }
 .task-card .definition { grid-template-columns:repeat(3,minmax(0,1fr)); padding-top:6px; }
 .task-card .actions { grid-row:1 / span 2; grid-column:2; }
+@media(min-width:641px) { .task-live-preview { position:sticky; top:16px; max-height:calc(100dvh - 32px); overflow:auto; } }
 .form-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
 dialog { color:var(--ink); border:1px solid var(--line); border-radius:var(--radius); padding:0; margin:auto; width:min(640px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; box-shadow:0 18px 50px #17372f30; }
 dialog::backdrop { background:#122a23a0; }
@@ -285,6 +286,12 @@ dialog.drawer { margin:0 0 0 auto; height:100dvh; max-height:100dvh; border-radi
   .brief-conversation-head,.brief-conversation-body,.brief-entry-footer { padding-left:12px; padding-right:12px; }
 }
 @media(prefers-reduced-motion:no-preference) { .button,.queue-button,.nav button { transition:background-color .13s,border-color .13s; } }
+.task-inbox { display:flex; flex-wrap:wrap; gap:7px; }
+.task-inbox .button { color:var(--ink); }
+.task-chat-log { display:grid; justify-items:end; gap:8px; }
+.task-chat-message { margin:0; padding:10px 14px; border:1px solid var(--line); border-radius:12px 12px 3px 12px; background:var(--surface); max-width:85%; white-space:pre-wrap; overflow-wrap:anywhere; }
+.task-conversation .brief-composer textarea { min-height:104px; }
+
 
 </style>
 </head>
@@ -359,7 +366,7 @@ const PEOPLE = [
   color:COLORS[index%COLORS.length]
 }));
 const person = id => PEOPLE.find(item=>item.id===id);
-const names = {offer:"待接受新条件",pending:"待处理",accepted:"已确认",declined:"未通过"};
+const names = {offer:"待达人确认",pending:"待商家审核",invited:"已发邀约 · 待回复",accepted:"已确认",declined:"未通过",cancelled:"已取消"};
 const storeId = "tandian-workbench-20261205-v1-"+DEMO;
 const sampleBrief = {
   experience:"招牌燕麦拿铁与焦糖吐司体验，拍下点单、制作和门店环境。",
@@ -420,7 +427,7 @@ function seed() {
       collab("r5","c1","p4","done",{deadline:"12月4日",updated:"2026-12-04",link:"https://example.com/demo/niko-coffee",history:["12月4日 17:30 · 商家验收发布链接"]}),
       collab("r6","c2","p5","invited",{deadline:"12月7日"}),
       collab("r7","c2","p6","visit",{deadline:"12月8日"}),
-      collab("r8","t1","p9","visit",{deadline:"12月8日",price:0}),
+      collab("r8","t1","p9","review",{deadline:"今天 19:00",price:0,history:["12月5日 · 达人提交周末咖啡体验稿件"]}),
       collab("r9","t2","p13","done",{deadline:"12月1日",updated:"2026-12-01",price:0,link:"https://example.com/demo/handbrew"}),
       collab("r10","c2","p14","quoted",{price:200,deadline:"12月6日",history:["12月5日 · 达人提交报价 RM 200"]}),
       collab("r11","c2","p8","negotiating",{price:130,proposedPrice:110,deadline:"12月7日",history:["12月5日 · 商家提出新报价 RM 110"]}),
@@ -481,11 +488,30 @@ function draft() {
   d.brief.address??=d.address;
   return d;
 }
+const TASK_REWARDS={meal:"体验或实物置换",fixed:"固定现金",free:"无报酬"};
+const TASK_GROUPS=[
+  {title:"任务与门店",keys:["title","area","address","experience"]},
+  {title:"报酬与到店",keys:["reward","consideration","visit","capacity"]},
+  {title:"交付与截止",keys:["deliverable","requirements","end","draftDue","publishDue"]}
+];
+const TASK_LABELS={
+  title:"任务名称",area:"门店商圈",address:"到店地址",experience:"到店体验内容",
+  reward:"报酬方式",consideration:"体验或实物内容",visit:"到店时段",capacity:"招募名额",
+  deliverable:"创作与发布要求",requirements:"达人条件（选填）",end:"报名截止",draftDue:"出稿截止",publishDue:"发布截止"
+};
+const TASK_SAMPLE="我想发一个「周末双人咖啡试吃」。在孟沙，招募 2 位达人。地址：吉隆坡孟沙 28 号。体验内容：试喝燕麦拿铁并品尝焦糖吐司。体验置换：每位达人一份双人咖啡套餐。到店时段：周末 11:00–16:00。请拍 1 条 TikTok 探店短视频，带上门店标记。报名截止 12 月 8 日，出稿截止 12 月 12 日，发布截止 12 月 14 日。";
 function taskDraft() {
-  return db.taskDraft ||= {
-    title:"",area:"孟沙",experience:"",visit:"",deliverable:"",
-    reward:"meal",consideration:"",budget:"",end:"2026-12-12",capacity:3
+  const t=db.taskDraft ||= {
+    title:"",area:"孟沙",address:"",experience:"",visit:"",deliverable:"",
+    reward:"",consideration:"",end:"",draftDue:"",publishDue:"",capacity:""
   };
+  if(!Object.hasOwn(TASK_REWARDS,t.reward)) t.reward="";
+  t.mode??="chat";
+  t.step??=0;
+  t.message??="";
+  t.messages??=[];
+  t.requirements??="";
+  return t;
 }
 function reviewRows(stage) { return db.collaborations.filter(row=>row.status===stage); }
 function pendingApplications() { return db.applications.filter(item=>item.status==="pending"); }
@@ -548,8 +574,8 @@ function cover(className="") {
   return COVER ? `<img class="${className}" src="${COVER}" alt="冰燕麦拿铁和吐司的探店样例封面">` : "";
 }
 const ui={
-  view:"home",homeTab:"orders",activityFilter:"open",source:"",
-  queueFilter:"all",selected:"r1",activityId:"",activityTab:"progress",taskFilter:"open",
+  view:"home",homeTab:"orders",activityFilter:"open",
+  activityId:"",activityTab:"progress",activityFrom:"home",taskFilter:"open",taskProgress:"all",
   briefStage:"invite",filterOpen:false,profileOpen:false,strategyCreator:"",strategyList:"matches",
   orderStage:"",orderFilters:{query:"",activity:"",platform:"",language:"",updated:""},
   lastCreated:"",notice:"",fileError:"",formError:"",modal:null
@@ -596,10 +622,11 @@ function metrics() {
   ].map(([label,value,color])=>`<div class="metric" style="--metric-color:${color}"><span class="label"><span class="dot" aria-hidden="true"></span>${label}</span><strong>${value}</strong></div>`).join("")}</section>`;
 }
 function homeView() {
-  const tabs=`<div class="mb">${tabBar([["orders","全部订单"],["activities","我的活动"]],ui.homeTab,"home-tab")}</div>`;
+  const tabs=`<div class="mb">${tabBar([["orders","全部订单"],["campaigns","营销计划"],["tasks","我的任务"]],ui.homeTab,"home-tab")}</div>`;
+  const views={orders:orderPanel,campaigns:activitiesPanel,tasks:myTasksPanel};
   return heading("订单管理","查看每位达人的报价、到店、交付和发布进度。",
-    button("＋ 创建 Campaign","campaign",{style:"primary"})+button("发布公开任务","new-task"))+
-    metrics()+tabs+(ui.homeTab==="orders"?orderPanel():`<div class="home-grid">${activitiesPanel()}${rightQueue()}</div>`);
+    button("＋ 创建 Campaign","campaign",{style:"primary"})+button("发布任务","new-task"))+
+    metrics()+tabs+views[ui.homeTab]();
 }
 function orderFiltered() {
   const f=ui.orderFilters;
@@ -635,7 +662,7 @@ function orderResults() {
     <thead><tr><th>达人</th><th>活动</th><th>订单状态</th><th>平台与语言</th><th>合作报酬</th><th>更新时间</th><th>下一步</th><th>操作</th></tr></thead>
     <tbody>${rows.map(row=>{
       const creator=person(row.creator),item=activityFor(row.activityId);
-      const price=row.price?money(row.price):REWARDS[item.reward];
+      const price=item.kind==="task"?taskReward(item):(row.price?money(row.price):REWARDS[item.reward]);
       return `<tr><td>${creatorSummary(creator)}</td>
       <td>${linkButton(item.title,"open-activity",item.id)}<div class="caption">${item.kind==="task"?"公开招募":"定向邀约"}</div></td>
       <td>${stageBadge(row)}</td><td>${esc(creator.platform)} · ${esc(creator.language)}</td>
@@ -662,16 +689,13 @@ function nextFor(item) {
   return item.status==="draft"?"继续编辑":item.status==="closed"?"已结束":"跟进交付";
 }
 function activitiesPanel() {
-  const entries=db.activities.filter(item=>item.status===ui.activityFilter&&(!ui.source||item.kind===ui.source));
-  if(ui.activityFilter==="draft"&&db.draft?.title&&ui.source!=="task") entries.push(activity("current","未发送 · "+db.draft.title,"campaign",{status:"draft"}));
-  if(ui.activityFilter==="draft"&&db.taskDraft?.title&&ui.source!=="campaign") entries.push(activity("current-task","未发布 · "+db.taskDraft.title,"task",{status:"draft"}));
-  const filter=tabBar([["","全部来源"],["campaign","Campaign"],["task","公开任务"]],ui.source,"source-filter");
-  return `<section class="panel" aria-label="我的活动">
-    <div class="panel-header row-between"><div><h2>我的活动</h2><p class="caption">打开活动查看 Brief、达人名单和合作进度。</p></div></div>
+  const entries=db.activities.filter(item=>item.status===ui.activityFilter&&item.kind==="campaign");
+  if(ui.activityFilter==="draft"&&db.draft?.title) entries.push(activity("current","未发送 · "+db.draft.title,"campaign",{status:"draft"}));
+  return `<section class="panel" aria-label="营销计划">
+    <div class="panel-header row-between"><div><h2>营销计划</h2><p class="caption">打开 Campaign 查看 Brief、达人名单和合作进度。</p></div></div>
     ${tabBar([["open","进行中"],["draft","草稿"],["closed","已结束"]],ui.activityFilter,"activity-filter","under")}
-    <div class="filter-line">${filter}</div>
     ${entries.length?`<ul class="activity-list">${entries.map(item=>{
-      const action=item.id==="current"?"campaign":item.id==="current-task"?"new-task":"open-activity";
+      const action=item.id==="current"?"campaign":"open-activity";
       return `<li class="activity-line">
         <div class="row"><span class="activity-icon ${item.kind==="task"?"task-mark":""}" aria-hidden="true">${item.kind==="task"?"招":"营"}</span><div><div class="list-title">${linkButton(item.title,action,item.id)}</div><p class="caption">${esc(item.area)} · ${item.kind==="task"?"公开任务":"Campaign"}</p></div></div>
         <div class="progress-mini"><strong class="small">${esc(progressMini(item))}</strong><p class="caption">${esc(nextFor(item))}</p></div>
@@ -680,30 +704,6 @@ function activitiesPanel() {
       </li>`;
     }).join("")}</ul>`:empty("暂时没有活动","切换状态或创建一个新的营销计划。")}
   </section>`;
-}
-function queueHeader(label,n,kind) {
-  return `<h3>${badge(label,kind)}<span class="queue-total">${n} 项</span></h3>`;
-}
-function queueRow(row,selectMode) {
-  const item=person(row.creator);
-  const act=activityFor(row.activityId);
-  const selected=selectMode&&ui.selected===row.id;
-  return `<button type="button" class="queue-button ${selected?"selected":""}" data-action="${selectMode?"select-review":"review-detail"}" data-id="${row.id}" ${selectMode?`aria-pressed="${selected}"`:""} aria-label="${esc(item.name+" "+statusFor(row)[0])}">
-    <span class="row queue-name">${avatar(item)}<span><strong>${esc(item.name)}</strong><small>${esc(act.title)}</small></span></span>
-    <span class="caption">${esc(row.deadline)} <span class="action-arrow" aria-hidden="true">›</span></span></button>`;
-}
-function applicationQueueRow(item) {
-  const creator=person(item.creator);
-  return `<button type="button" class="queue-button" data-action="application-detail" data-id="${item.id}" aria-label="${esc(creator.name)} 的报名">
-    <span class="row queue-name">${avatar(creator)}<span><strong>${esc(creator.name)}</strong><small>${esc(activityFor(item.activityId).title)}</small></span></span><span class="action-arrow" aria-hidden="true">›</span></button>`;
-}
-function rightQueue() {
-  const pending=pendingApplications(),reviews=reviewRows("review"),verifies=reviewRows("verify");
-  return `<aside class="panel" aria-label="待我处理">
-    <div class="panel-header row-between"><h2>待我处理</h2>${badge(pending.length+reviews.length+verifies.length+" 项","amber")}</div>
-    <div class="queue-area">${[[reviews,"内容审核","amber"],[pending,"达人报名","blue"],[verifies,"链接验收","green"]].map(([items,label,kind],i)=>`<section class="queue-group">${queueHeader(label,items.length,kind)}${items.length?items.map(item=>i===1?applicationQueueRow(item):queueRow(item,false)).join(""):`<p class="caption">暂无待办</p>`}</section>`).join("")}</div>
-    <div class="footnote">点任意一项直接处理，结果会同步至活动进度。</div>
-  </aside>`;
 }
 function orderFlow(row) {
   const phases=[
@@ -734,7 +734,7 @@ function reviewCard(row) {
     verify:[["验收通过","verify","primary"],["要求修正链接","return-link",""]],
     done:[],cancelled:[]
   }[row.status];
-  const price=row.price?money(row.price):REWARDS[act.reward];
+  const price=act.kind==="task"?taskReward(act):(row.price?money(row.price):REWARDS[act.reward]);
   return `<div class="review-card">
     <div class="row-between"><h2>${act.kind==="campaign"?"定向邀约":"公开任务"}</h2>${stageBadge(row)}</div>
     <div class="row-between review-identity">${creatorSummary(item)}${date}</div>
@@ -1032,24 +1032,28 @@ const ACTION_LABEL={
   quoted:"查看报价",negotiating:"查看洽谈",script:"查看脚本",cancelled:"查看订单"
 };
 function progressTable(item) {
-  const rows=activityRows(item.id);
-  if(!rows.length) return empty("暂无已建立的合作","发出定向邀约或接受报名后，达人会出现在进度表里。");
-  return `<div class="table-scroll"><table aria-label="达人合作进度"><thead><tr><th>达人</th><th>来源</th><th>状态</th><th>下一步</th><th>截止</th><th>操作</th></tr></thead>
-  <tbody>${rows.map(row=>`<tr><td>${creatorSummary(person(row.creator))}</td><td>${item.kind==="task"?"公开报名":"定向邀约"}</td><td>${stageBadge(row)}</td>
+  const all=activityRows(item.id),isTask=item.kind==="task";
+  const rows=isTask&&ui.taskProgress!=="all"?all.filter(row=>row.status===ui.taskProgress):all;
+  const controls=isTask?`<div class="filter-line">${tabBar([["all","全部合作"],["review","待审稿"],["verify","待验收"]],ui.taskProgress,"task-progress-filter")}</div>`:"";
+  if(!rows.length) return controls+(all.length?empty("此状态下暂无交付"):empty("暂无已建立的合作","发出合作邀约或同意报名后，达人会出现在进度表里。"));
+  return controls+`<div class="table-scroll"><table aria-label="达人合作进度"><thead><tr><th>达人</th><th>来源</th>${isTask?"<th>合作报酬</th>":""}<th>状态</th><th>下一步</th><th>到店或截止</th><th>操作</th></tr></thead>
+  <tbody>${rows.map(row=>`<tr><td>${creatorSummary(person(row.creator))}</td><td>${item.kind==="task"?"公开报名":"定向邀约"}</td>${item.kind==="task"?`<td>${esc(taskReward(item))}</td>`:""}<td>${stageBadge(row)}</td>
   <td class="small">${esc(statusFor(row)[2])}</td><td>${esc(row.deadline)}</td><td>${button(ACTION_LABEL[row.status],"review-detail",{id:row.id,style:"mini"})}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function activityView() {
   const item=activityFor(ui.activityId);
   if(!item) return heading("活动详情")+empty("找不到这个活动");
   const task=item.kind==="task";
-  const options=[["brief",task?"任务说明":"Brief"],[task?"applications":"creators",task?"报名申请":"达人与邀约"],["progress","合作进度"]];
+  const options=[["brief",task?"任务说明":"Brief"],[task?"applications":"creators",task?"报名申请":"达人与邀约"],["progress",task?"达人合作":"合作进度"]];
   const view=ui.activityTab==="brief"? activityBrief(item) : ui.activityTab==="creators"?
     candidateRoster(item) : ui.activityTab==="applications"? applicationsPanel(item) : progressTable(item);
   return heading(item.title,`${item.shop} · ${item.area} · ${task?"公开任务":"Campaign"} · ${progressMini(item)}`,
-    button("返回订单管理","home")+ (task?button("预览达人页","task-preview",{id:item.id}):button("补发邀约","add-invites",{id:item.id,style:"primary"})))+
-    `<section class="panel">${tabBar(options,ui.activityTab,"activity-tab","under")}${view}</section>`;
+    button(ui.activityFrom==="market"?"返回任务广场":task?"返回我的任务":"返回营销计划","activity-back")+
+    (task?button("预览达人页","task-preview",{id:item.id}):button("补发邀约","add-invites",{id:item.id,style:"primary"})))+
+    `${task?`<div class="task-inbox mb" aria-label="任务待处理">${taskInbox(item,true)}</div>`:""}<section class="panel">${tabBar(options,ui.activityTab,"activity-tab","under")}${view}</section>`;
 }
 function activityBrief(item) {
+  if(item.kind==="task") return `<div class="inset stack"><h2>任务说明</h2>${previewTask(item)}</div>`;
   return `<div class="inset stack"><h2>${item.kind==="task"?"任务说明":"已确认 Brief"}</h2>
     ${def([["门店",item.shop+" · "+item.area],["目标",item.goal],["合作方式",REWARDS[item.reward]],["报酬或体验内容",item.consideration],
      ["到店地址",item.brief.address],["到店时段",item.brief.visit],["体验与内容",item.brief.experience],["交付件",item.brief.deliverable],["出稿截止",item.brief.draftDue],["发布截止",item.brief.publishDue],["必拍及要求",item.brief.shots]])}
@@ -1066,58 +1070,117 @@ function candidateRoster(item) {
   ${button("查看资料","creator-detail",{id,style:"mini"})}</div></div>`).join(""):empty("暂无候选达人")}
   </div>`;
 }
-function marketView() {
+function taskReward(t) {
+  if(t.reward==="fixed") {
+    const amount=Number(String(t.consideration||"").replace(/^RM\s*/i,"").replaceAll(",",""));
+    return amount>0?money(amount)+"／位":"固定现金";
+  }
+  if(t.reward==="meal"&&t.consideration) return "体验或实物置换 · "+t.consideration;
+  return TASK_REWARDS[t.reward]||REWARDS[t.reward]||"待填写";
+}
+function taskInbox(item,detail=false) {
+  const pending=activityApplications(item.id).filter(apply=>apply.status==="pending").length;
+  const rows=activityRows(item.id);
+  const todo=(label,stage)=>{
+    const orders=rows.filter(row=>row.status===stage);
+    const direct=detail&&orders.length===1;
+    return button(label+" "+orders.length,direct?"review-detail":"open-task-deliveries",
+      {id:direct?orders[0].id:item.id,value:stage,style:orders.length?"mini":"mini quiet"});
+  };
+  return button("待审核报名 "+pending,"open-applications",{id:item.id,style:"mini"})+todo("待审稿","review")+todo("待验收","verify");
+}
+function myTasksPanel() {
   const tasks=db.activities.filter(item=>item.kind==="task"&&item.status===ui.taskFilter);
-  if(ui.taskFilter==="draft"&&db.taskDraft?.title) tasks.push(activity("current-task",db.taskDraft.title,"task",{
-    status:"draft",area:db.taskDraft.area,reward:db.taskDraft.reward,end:db.taskDraft.end,capacity:db.taskDraft.capacity
+  if(ui.taskFilter==="draft"&&db.taskDraft) tasks.unshift(activity("current-task",db.taskDraft.title||"未命名任务","task",{
+    ...db.taskDraft,title:db.taskDraft.title||"未命名任务",status:"draft"
   }));
-  return heading("任务广场","发布本地探店机会，查看并处理达人的主动报名。",button("＋ 发布任务","new-task",{style:"primary"}))+
-    `<section class="panel"><div class="panel-header"><h2>我的公开任务</h2></div>
-    ${tabBar([["open","招募中"],["closed","已截止"],["draft","草稿"]],ui.taskFilter,"task-filter","under")}
+  return `<section class="panel" aria-label="我的任务"><div class="panel-header"><h2>我的任务</h2></div>
+    ${tabBar([["open","招募中"],["closed","已结束"],["draft","草稿"]],ui.taskFilter,"task-filter","under")}
     ${tasks.length?tasks.map(item=>`<article class="task-card">
-      <div><div class="row wrap-row"><h3>${linkButton(item.title,item.status==="draft"?"new-task":"open-activity",item.id)}</h3>${badge(item.status==="open"?"招募中":item.status==="closed"?"已截止":"草稿",item.status==="open"?"green":"")}</div>
-      <p class="caption">${esc(item.shop)} · ${esc(item.area)} · ${esc(REWARDS[item.reward])}</p>
-      ${def([["已报名",String(activityApplications(item.id).length)],["剩余名额",String(remaining(item))],["报名截止",item.end]])}</div>
+      <div><div class="row wrap-row"><h3>${linkButton(item.title,item.status==="draft"?"new-task":"open-applications",item.id)}</h3>${badge(item.status==="open"?(remaining(item)?"招募中":"已满额"):item.status==="closed"?"已结束":"草稿",item.status==="open"?"green":"")}</div>
+      <p class="caption">${esc(item.shop)} · ${esc(item.area)} · ${esc(taskReward(item))}</p>
+      ${item.status==="draft"?"":def([["已报名",String(activityApplications(item.id).length)],["剩余名额",String(remaining(item))],["报名截止",item.end]])}</div>
       <div class="actions">${item.status==="draft"?button("继续编辑","new-task",{style:"mini"}):
-      button("预览详情","task-preview",{id:item.id,style:"mini"})+
-      button("处理申请","open-applications",{id:item.id,style:"primary mini"})+
+      button("预览达人页","task-preview",{id:item.id,style:"mini"})+
+      button("查看任务","open-applications",{id:item.id,style:"primary mini"})+
       (item.status==="open"?button("停止招募","stop-recruit",{id:item.id,style:"quiet mini"}):"")}</div>
-      </article>`).join(""):empty("此状态下暂无公开任务","可以发布一条体验置换或现金合作任务。")}</section>`;
+      ${item.status==="draft"?"":`<div class="task-inbox">${taskInbox(item)}</div>`}
+      </article>`).join(""):empty("此状态下暂无任务","可从右上角发布任务。")}</section>`;
+}
+function marketView() {
+  return heading("任务广场","发布本地探店机会，查看达人报名。",button("＋ 发布任务","new-task",{style:"primary"}))+myTasksPanel();
 }
 function previewTask(t,isDraft=false) {
   const b=isDraft?t:t.brief;
-  const reward=REWARDS[t.reward];
   return `<div class="subtle-box stack"><div><h3>${esc(t.title||"任务草稿")}</h3>
-    <p class="caption">${esc(t.shop||"一角咖啡")} · ${esc(t.area)} · ${esc(reward)}</p></div>
-    ${def([["体验内容",b.experience],["到店时段",b.visit],["交付内容",b.deliverable],["报酬约定",t.consideration||"暂无补充说明"],["报名截止",t.end],["剩余名额",String(isDraft?t.capacity:remaining(t))]])}
-    </div>`;
+    <p class="caption">${esc(t.shop||"一角咖啡")} · ${esc(t.area)} · ${esc(taskReward(t))}</p></div>
+    ${def([["体验内容",b.experience],["到店地址",b.address],["到店时段",b.visit],["交付内容",b.deliverable],["达人条件",t.requirements],["报名截止",t.end],
+      ["出稿截止",b.draftDue],["发布截止",b.publishDue],["剩余名额",String(isDraft?t.capacity:remaining(t))]])}</div>`;
+}
+function missingTaskFields(t,keys=Object.keys(TASK_LABELS)) {
+  return keys.filter(key=>key!=="requirements"&&!(key==="consideration"&&(!t.reward||t.reward==="free"))&&!String(t[key]??"").trim());
+}
+function taskField(t,key) {
+  if(key==="area") return select(TASK_LABELS[key],"t.area",AREAS,t.area);
+  if(key==="reward") return select(TASK_LABELS[key],"t.reward",[["","请选择"],...Object.entries(TASK_REWARDS)],t.reward);
+  if(key==="consideration"&&(!t.reward||t.reward==="free")) return "";
+  const label=key==="consideration"&&t.reward==="fixed"?"每位达人报酬（RM）":TASK_LABELS[key];
+  if(["experience","deliverable","requirements"].includes(key)) return textarea(label,"t."+key,t[key],"",key!=="requirements");
+  const type=key==="capacity"||(key==="consideration"&&t.reward==="fixed")?"number":key==="end"||key.endsWith("Due")?"date":"text";
+  return input(label,"t."+key,t[key],{type,required:true,min:type==="number"?1:""});
+}
+function taskConversation(t) {
+  const missing=missingTaskFields(t).map(key=>TASK_LABELS[key]);
+  return `<section class="panel brief-conversation task-conversation">
+    <div class="brief-conversation-head"><h2>和 Agent 聊一聊</h2>${badge("本地演示","green")}</div>
+    <div class="brief-conversation-body">
+      <div class="brief-message"><span class="brief-ai-mark" aria-hidden="true">AI</span><div class="brief-bubble">
+      <strong>你想到店达人帮你做什么？</strong><p>说说想招几位达人、能提供什么，以及想收到什么作品。我会帮你整理成招募表。</p></div></div>
+      ${t.messages.length?`<div class="task-chat-log">${t.messages.map(message=>`<p class="task-chat-message">${esc(message)}</p>`).join("")}</div>
+      <div class="brief-message"><span class="brief-ai-mark" aria-hidden="true">AI</span><div class="brief-bubble">
+        ${missing.length?`<strong>还可以补充这些信息</strong><p>${esc(missing.join("、"))}。你也可以在招募表里补填。</p>`:"<strong>可以打开招募表核对了。</strong>"}
+      </div></div>`:""}
+      <div class="brief-composer">
+        ${textarea("描述你的任务","t.message",t.message,"例如：招两位本地达人，周末到店体验双人套餐，每位发一条探店视频。")}
+        <div class="brief-composer-actions">
+          ${button("填入样例","fill-task-sample",{style:"quiet mini"})}
+          <div class="actions">${button("发送给 Agent","send-task-message",{style:"mini"})}${button("整理为招募表","review-task-chat",{style:"primary"})}</div>
+        </div>
+      </div>
+    </div>
+    <div class="brief-entry-footer"><p class="caption">想自己填写招募信息？</p>${button("按步骤填写","start-task-manual",{style:"quiet"})}</div>
+  </section>`;
 }
 function taskView() {
   const t=taskDraft();
-  return heading("发布公开任务","达人可以在任务广场浏览并申请合作。",button("返回任务广场","market"))+
-    errorMessage()+`<form id="task-form" novalidate><div class="wizard-columns">
-    <section class="panel inset stack"><h2>招募信息</h2><div class="fields">
-    ${input("任务名称","t.title",t.title,{required:true,placeholder:"例如 周末双人试吃"})}
-    <div class="field-columns">${select("门店商圈","t.area",AREAS,t.area)}${select("报酬方式","t.reward",Object.entries(REWARDS),t.reward)}</div>
-    ${input(t.reward==="fixed"?"固定报酬（RM）":t.reward==="offer"?"预算范围（选填）":"报酬及体验条件","t.consideration",t.consideration,
-    {placeholder:t.reward==="fixed"?"例如 150":t.reward==="offer"?"例如 RM 150–250":"例如 双人套餐，工作日可预约",type:t.reward==="fixed"?"number":"text",min:t.reward==="fixed"?1:""})}
-    ${textarea("到店体验内容","t.experience",t.experience,"描述达人将体验的产品或服务",true)}
-    ${input("到店时段","t.visit",t.visit,{required:true,placeholder:"例如 周末 11:00–16:00"})}
-    ${textarea("创作与发布要求","t.deliverable",t.deliverable,"例如 1 条 TikTok 探店视频，发布时标记门店",true)}
-    <div class="field-columns">${input("报名截止","t.end",t.end,{type:"date",required:true})}
-    ${input("招募名额","t.capacity",t.capacity,{type:"number",min:1,required:true})}</div></div></section>
-    <section class="panel inset stack"><h2>达人视角</h2><div id="task-preview">${previewTask(t,true)}</div></section></div>
-    <div class="panel wizard-foot">
-    ${button("保存草稿","save-task",{style:"quiet"})}<div class="actions">${button("预览达人页","task-preview",{id:"draft"})}<button type="submit" class="button primary">公开发布</button></div></div></form>`;
+  const start=heading("发布任务","填写招募信息并预览达人看到的任务。",button("返回我的任务","my-tasks"));
+  if(t.mode==="chat") return start+errorMessage()+taskConversation(t);
+  const manual=t.mode==="manual";
+  const groups=manual?[TASK_GROUPS[t.step]]:TASK_GROUPS;
+  const missing=missingTaskFields(t).map(key=>TASK_LABELS[key]);
+  return start+errorMessage()+`<form id="task-form" novalidate><div class="wizard-columns">
+    <section class="panel inset stack"><h2>${manual?esc(groups[0].title):"招募信息"}</h2>
+    ${manual?`<ol class="brief-manual-sequence">${TASK_GROUPS.map((group,index)=>`<li class="${index===t.step?"current":index<t.step?"done":""}" ${index===t.step?'aria-current="step"':""}><span>${index+1}</span>${esc(group.title)}</li>`).join("")}</ol>`:
+      `<p class="caption" id="task-missing" role="status">${missing.length?"待补填 · "+esc(missing.join("、")):"招募信息已填齐"}</p>`}
+    ${groups.map(group=>`<div class="fields">${manual?"":`<h3>${esc(group.title)}</h3>`}${group.keys.map(key=>taskField(t,key)).join("")}</div>`).join("")}</section>
+    <section class="panel inset stack task-live-preview"><h2>达人视角</h2><div id="task-preview">${previewTask(t,true)}</div></section></div>
+    <div class="panel wizard-foot"><div class="actions">
+    ${manual?button("上一步","previous-task-step",{style:"quiet"}):button("返回创建入口","task-entry",{style:"quiet"})}
+    ${button("保存草稿","save-task",{style:"quiet"})}</div>
+    <div class="actions">${manual?"":button("预览达人页","task-preview",{id:"draft"})}
+    <button type="submit" class="button primary">${manual?(t.step===TASK_GROUPS.length-1?"查看招募表":"下一步"):"公开发布"}</button>
+    </div></div></form>`;
 }
 function applicationsPanel(item) {
   const applications=activityApplications(item.id);
   return `<div class="inset stack"><div class="row-between"><div><h2>报名申请</h2><div class="caption">${applications.length} 份申请 · 剩余 ${remaining(item)} 个名额</div></div>
     ${item.status==="open"?button("模拟一份达人报名","simulate-application",{id:item.id,style:"mini"}):""}</div>
+    <div class="segment">${badge(applications.filter(app=>app.status==="pending").length+" 份待商家审核","amber")}
+      ${badge(applications.filter(app=>["invited","offer"].includes(app.status)).length+" 份待达人回复","blue")}</div>
     ${applications.length?applications.map(apply=>{
       const creator=person(apply.creator);
       return `<div class="subtle-box"><div class="row-between">${creatorSummary(creator)}${badge(names[apply.status],apply.status==="accepted"?"green":apply.status==="pending"?"amber":"")}</div>
-        <p class="caption mt">${apply.price?money(apply.price):"按任务体验条件"} · ${esc(apply.visit)}</p>
+        <p class="caption mt">${esc(taskReward(item))} · ${esc(apply.visit)}</p>
         <p>${esc(apply.note)}</p><div class="actions mt">${button("查看达人","creator-detail",{id:creator.id,style:"mini"})}
         ${button("处理申请","application-detail",{id:apply.id,style:apply.status==="pending"?"primary mini":"mini"})}</div></div>`;
     }).join(""):empty("还没有报名","用模拟报名查看商家收到的内容。")}
@@ -1149,18 +1212,26 @@ function creatorDetail(item,inline=false) {
 }
 function applicationDetail(apply) {
   const creator=person(apply.creator),item=activityFor(apply.activityId);
-  let actions="";
-  if(apply.status==="pending") actions=button("接受合作","accept-application",{id:apply.id,style:"primary",attrs:remaining(item)?"":"disabled"})+
-    button("提出新条件","proposal",{id:apply.id})+button("不通过","decline-application",{id:apply.id,style:"danger"});
-  if(apply.status==="offer") actions=button("模拟达人接受新条件","accept-application",{id:apply.id,style:"primary",attrs:remaining(item)?"":"disabled"});
+  const disabled=remaining(item)?"":"disabled";
+  const order=applicationOrder(apply);
+  const orderAction=order?button("查看订单","review-detail",{id:order.id,style:"mini"}):"";
+  const actions={
+    pending:button("同意合作","accept-application",{id:apply.id,style:"primary",attrs:disabled})+
+      button("继续邀约","invite-applicant",{id:apply.id,attrs:disabled})+
+      button("不通过","decline-application",{id:apply.id,style:"danger"}),
+    offer:button("模拟达人接受邀约","accept-application",{id:apply.id,style:"primary",attrs:disabled})+
+      button("不通过","decline-application",{id:apply.id,style:"danger"}),
+    invited:button("模拟达人接受邀约","accept-application",{id:apply.id,style:"primary"})+orderAction,
+    accepted:orderAction
+  };
   return `<div class="stack"><div class="row-between">${creatorSummary(creator)}${badge(names[apply.status],apply.status==="accepted"?"green":"amber")}</div>
-    ${def([["公开任务",item.title],["报价",apply.price?money(apply.price):"按任务体验条件"],["计划到店",apply.visit],["剩余名额",String(remaining(item))]])}
+    ${def([["公开任务",item.title],["合作报酬",taskReward(item)],["计划到店",apply.visit],["交付要求",item.brief.deliverable],["剩余名额",String(remaining(item))]])}
+    ${item.requirements?`<div class="subtle-box"><div class="caption">任务的达人条件</div><p>${esc(item.requirements)}</p></div>`:""}
     <div class="subtle-box"><div class="caption">达人申请说明</div><p>${esc(apply.note)}</p></div>
-    ${!remaining(item)&&apply.status!=="accepted"?`<p class="callout warning">名额已满，当前无法确认新的合作。</p>`:""}
-    <div class="form-footer">${button("查看达人资料","creator-detail",{id:creator.id})}<div class="actions">${actions}</div></div>
-    </div>`;
+    ${!remaining(item)&&["pending","offer"].includes(apply.status)?`<p class="callout warning">名额已满，当前无法确认新的合作。</p>`:""}
+    <div class="form-footer">${button("查看达人资料","creator-detail",{id:creator.id,value:apply.id})}<div class="actions">${actions[apply.status]||""}</div></div>
+  </div>`;
 }
-
 let returnFocus=null;
 function openModal(type,id="",extra={}) {
   returnFocus=modal.open?returnFocus:document.activeElement;
@@ -1190,7 +1261,7 @@ function renderModal() {
       title="订单详情"; size="drawer"; body=reviewCard(row);
       break;
     case "creator":
-      title="达人资料"; size="drawer"; body=creatorDetail(person(id));
+      title="达人资料"; size="drawer"; body=`<div class="stack">${ui.modal.applicationId?`<div>${button("返回报名","application-detail",{id:ui.modal.applicationId,style:"mini"})}</div>`:""}${creatorDetail(person(id))}</div>`;
       break;
     case "video":
       title="探店样例分镜";
@@ -1206,11 +1277,13 @@ function renderModal() {
     case "application":
       title="报名详情"; body=applicationDetail(apply);
       break;
-    case "proposal":
-      title="提出新合作条件";
-      body=`<form id="proposal-form" data-id="${id}" class="fields"><label class="field"><span>建议报酬（RM）</span><input name="price" type="number" min="0" value="${apply.price}" required></label>
+    case "invite-applicant":
+      title="继续邀约";
+      body=`<form id="task-invite-form" data-id="${esc(id)}" class="fields">
+      <p class="caption">发送后，订单显示「待回复」。达人接受后进入「待到店」。</p>
+      ${def([["合作报酬",taskReward(activityFor(apply.activityId))]])}
       <label class="field"><span>建议到店时间</span><input name="visit" value="${esc(apply.visit)}" required></label>
-      <div class="actions"><button type="submit" class="button primary">发出新条件</button></div></form>`;
+      <div class="actions"><button type="submit" class="button primary">发送邀约</button></div></form>`;
       break;
     case "negotiate":
       title="提出新报价";
@@ -1280,9 +1353,12 @@ content.addEventListener("input",event=>{
   if(kind==="d"&&submit&&draft().step===1) {
     submit.textContent=strategyNeedsRefresh(draft())?"生成达人策略":"继续选达人";
   }
-  if((path==="experience"||path==="visit"||path==="deliverable"||path==="title"||path==="consideration"||path==="end"||path==="capacity")&&kind==="t") {
+  if(kind==="t") {
     const preview=document.querySelector("#task-preview");
     if(preview) preview.innerHTML=previewTask(taskDraft(),true);
+    const missing=content.querySelector("#task-missing");
+    const keys=missingTaskFields(taskDraft()).map(key=>TASK_LABELS[key]);
+    if(missing) missing.textContent=keys.length?"待补填 · "+keys.join("、"):"招募信息已填齐";
   }
   if(kind==="d"&&path.startsWith("brief.")) {
     const preview=document.querySelector("#brief-preview");
@@ -1472,28 +1548,121 @@ function campaignNext() {
   ui.lastCreated=id;
   go("sent");
 }
-function publishTask() {
-  const t=taskDraft();
-  for(const [key,label] of [["title","任务名称"],["experience","体验内容"],["visit","到店时段"],["deliverable","创作与发布要求"],["end","报名截止"]]) {
-    if(!String(t[key]).trim()) return fault("请填写"+label+"。","t."+key);
+function parseTaskMessage(message) {
+  const text=message.trim();
+  const values={};
+  const titled=text.match(/(?:任务名称|标题)[：:]\s*([^\n。；;，,]+)/)||text.match(/[「“]([^」”]+)[」”]/);
+  if(titled) values.title=titled[1].trim();
+  const area=AREAS.find(name=>text.includes(name));
+  if(area) values.area=area;
+  const seats=text.match(/(?:招募(?:名额)?|名额|招|找|邀请)\s*[：:]?\s*([\d一二两三四五六七八九十]+)\s*(?:位|个|人)?/);
+  if(seats) {
+    const numbers={一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
+    const count=Number(seats[1])||numbers[seats[1]];
+    if(count) values.capacity=count;
   }
-  const seats=Number(t.capacity);
-  if(!Number.isInteger(seats)||seats<1) return fault("招募名额至少为 1 位。","t.capacity");
-  if(t.reward==="fixed"&&!(Number(t.consideration)>0)) return fault("请填写大于 0 的固定报酬。","t.consideration");
-  const id=nextId("t");
-  db.activities.unshift(activity(id,t.title,"task",{
-    area:t.area,end:t.end,capacity:seats,reward:t.reward,
-    consideration:t.reward==="fixed"?money(Number(t.consideration)):t.consideration||REWARDS[t.reward],
-    brief:{...sampleBrief,experience:t.experience,visit:t.visit,deliverable:t.deliverable,shots:t.deliverable,publishDue:t.end},
+  for(const part of text.split(/[\n。；;，,！？]/)) {
+    const clause=part.trim();
+    const requirement=clause.match(/^(?:达人条件|招募要求|报名要求)[：:]\s*(.+)$/);
+    if(requirement) {
+      values.requirements=requirement[1];
+      continue;
+    }
+    const body=clause.replace(/^(?:地址|到店地址|门店地址|到店时段|到店时间|可到店时间|到店体验内容|体验内容|试吃内容|体验置换|实物置换|置换内容|报酬|创作与发布要求|交付要求|交付件)[：:]\s*/,"");
+    const dateFields=[["end",/报名截止|招募截止|截止报名/],["draftDue",/出稿截止|交稿截止|初稿截止/],["publishDue",/发布截止|上线截止/]];
+    const dateField=dateFields.find(([,label])=>label.test(clause));
+    if(dateField) {
+      const date=briefDate(clause);
+      if(date) values[dateField[0]]=date;
+      continue;
+    }
+    const amount=clause.match(/RM\s*(\d+(?:\.\d+)?)/i)||clause.match(/(\d+(?:\.\d+)?)\s*(?:马币|令吉)/);
+    if(amount&&Number(amount[1])>0) {
+      values.reward="fixed";
+      values.consideration=amount[1];
+    } else if(/^(?:体验置换|实物置换|置换内容|报酬)[：:]|免费(?:提供|体验|品尝|试吃)|提供.*(?:套餐|礼盒|体验)|到店体验.*套餐/.test(clause)) {
+      values.reward="meal";
+      values.consideration=body;
+    } else if(/无报酬|无现金和实物|不提供报酬|无报酬也无置换/.test(clause)) {
+      values.reward="free";
+      values.consideration="";
+    }
+    if(/^(?:地址|到店地址|门店地址)[：:]/.test(clause)) values.address=body;
+    else if(/^(?:到店时段|到店时间|可到店时间)[：:]|(?:周末|周[一二三四五六日天]).*到店/.test(clause)) values.visit=body;
+    const explicitExperience=/^(?:到店体验内容|体验内容|试吃内容)[：:]/.test(clause);
+    const rewardLabel=/^(?:体验置换|实物置换|置换内容|报酬)[：:]/.test(clause);
+    const describesExperience=!values.experience&&!rewardLabel&&!titled?.[1]?.includes(clause)&&
+      /试喝|试吃|品尝|体验.*套餐/.test(clause)&&!clause.includes("我想发");
+    if(explicitExperience||describesExperience) values.experience=body;
+    if(/^(?:创作与发布要求|交付要求|交付件)[：:]|(?:\d+|[一二两三四五六])\s*(?:条|篇|支).*(?:视频|图文|TikTok|Reel)/i.test(clause)) values.deliverable=body;
+  }
+  return values;
+}
+function taskChat(toReview=false) {
+  const t=taskDraft();
+  const message=t.message.trim();
+  if(!message&&(!toReview||!t.messages.length)) return fault("先描述想发布的任务。","t.message");
+  if(message) {
+    Object.assign(t,parseTaskMessage(message));
+    t.messages.push(message);
+    t.message="";
+  }
+  if(toReview) t.mode="review";
+  save();
+  go("task");
+  if(!toReview) content.querySelector('[name="t.message"]')?.focus();
+}
+function validateTask(t,keys) {
+  const [missing]=missingTaskFields(t,keys);
+  if(missing) {
+    fault("请填写"+TASK_LABELS[missing]+"。","t."+missing);
+    return false;
+  }
+  if(keys.includes("capacity")&&(!Number.isInteger(Number(t.capacity))||Number(t.capacity)<1)) {
+    fault("招募名额至少为 1 位。","t.capacity");
+    return false;
+  }
+  if(keys.includes("reward")&&t.reward==="fixed"&&!(Number(t.consideration)>0)) {
+    fault("请填写大于 0 的固定报酬。","t.consideration");
+    return false;
+  }
+  if(keys.includes("publishDue")&&t.draftDue>t.publishDue) {
+    fault("发布截止须在出稿截止当天或之后。","t.publishDue");
+    return false;
+  }
+  return true;
+}
+function openMyTasks(status) {
+  if(status) ui.taskFilter=status;
+  ui.homeTab="tasks";
+  go("home");
+}
+function taskNext() {
+  const t=taskDraft();
+  if(t.mode==="manual") {
+    if(!validateTask(t,TASK_GROUPS[t.step].keys)) return;
+    if(t.step===TASK_GROUPS.length-1) t.mode="review";
+    else t.step+=1;
+    save();
+    return go("task");
+  }
+  if(!validateTask(t,Object.keys(TASK_LABELS))) return;
+  db.activities.unshift(activity(nextId("t"),t.title.trim(),"task",{
+    area:t.area,end:t.end,capacity:Number(t.capacity),reward:t.reward,requirements:t.requirements.trim(),
+    consideration:t.reward==="free"?"":t.consideration.trim(),
+    brief:{...emptyBrief(),experience:t.experience,visit:t.visit,deliverable:t.deliverable,shots:t.deliverable,
+      address:t.address,draftDue:t.draftDue,publishDue:t.publishDue},
     goal:"到店引流"
   }));
   db.taskDraft=null;
-  openActivity(id,"applications");
   save();
-  notice("任务已公开发布");
+  openMyTasks("open");
+  notice("任务已公开发布，可以在「我的任务」查看报名。");
 }
-function openActivity(id,tab="progress") {
+function openActivity(id,tab="progress",filter="all") {
+  if(ui.view!=="activity") ui.activityFrom=ui.view==="market"?"market":"home";
   ui.activityId=id; ui.activityTab=tab;
+  ui.taskProgress=filter;
   go("activity");
 }
 function updateRow(id,status,history,extra={}) {
@@ -1501,24 +1670,39 @@ function updateRow(id,status,history,extra={}) {
   if(!row) return;
   Object.assign(row,extra,{status,updated:"2026-12-05"});
   row.history.push("12月5日 · "+history);
+  if(status==="cancelled") {
+    const apply=db.applications.find(app=>app.activityId===row.activityId&&app.creator===row.creator&&["invited","accepted"].includes(app.status));
+    if(apply) apply.status="cancelled";
+  }
   save();
   closeModal();
   render();
   notice(history);
 }
+function applicationOrder(apply) {
+  return activityRows(apply.activityId).find(row=>row.creator===apply.creator&&row.status!=="cancelled");
+}
 function handleApplication(id,status) {
   const apply=db.applications.find(item=>item.id===id);
-  if(!apply||!["pending","offer"].includes(apply.status)) return;
+  if(!apply||!["pending","offer","invited"].includes(apply.status)) return;
   const item=activityFor(apply.activityId);
-  if(status==="accepted") {
-    if(!remaining(item)) return notice("招募名额已满");
-    if(!activityRows(item.id).some(row=>row.creator===apply.creator)) {
-      db.collaborations.push(collab(nextId("r"),item.id,apply.creator,"visit",{price:apply.price,deadline:apply.visit,history:["12月5日 · 商家与达人确认合作"]}));
+  if(status==="accepted"||status==="invited") {
+    const order=applicationOrder(apply);
+    if(order?.status==="invited"&&status==="accepted") {
+      order.status="visit";
+      order.updated="2026-12-05";
+      order.history.push("12月5日 · 达人接受邀约，合作已确认");
+    } else if(!order) {
+      if(!remaining(item)) return notice("招募名额已满");
+      const invited=status==="invited";
+      db.collaborations.push(collab(nextId("r"),item.id,apply.creator,invited?"invited":"visit",{
+        price:apply.price,deadline:apply.visit,history:["12月5日 · "+(invited?"商家发出合作邀约":"商家同意报名")]
+      }));
     }
   }
   apply.status=status;
   save(); closeModal(); render();
-  notice(status==="accepted"?"合作已确认，进度表已更新":"已记录申请处理结果");
+  notice(status==="accepted"?"合作已确认，可在全部订单查看":status==="invited"?"已发邀约，订单状态为待回复":"已记录申请处理结果");
 }
 function simulateApplication(id) {
   const item=activityFor(id);
@@ -1529,7 +1713,7 @@ function simulateApplication(id) {
   if(!creator) return notice("样例库中的达人已全部申请");
   const apply={
     id:nextId("a"),activityId:id,creator:creator.id,status:"pending",
-    price:item.reward==="offer"?creator.price:item.reward==="fixed"?Number(item.consideration.replace(/[^0-9.]/g,"")):0,
+    price:item.reward==="offer"?creator.price:item.reward==="fixed"?Number(String(item.consideration).replace(/[^0-9.]/g,"")):0,
     visit:item.brief.visit,note:"我拍过同类本地探店内容。可以在所选时段到店，并按要求交付一条短视频。"
   };
   db.applications.unshift(apply); save(); render(); notice("收到 1 份模拟报名");
@@ -1560,13 +1744,19 @@ const handlers={
     content.querySelector('[data-action="order-stage"][aria-pressed="true"]')?.focus({preventScroll:true});
   },
   "activity-filter":(_,value)=>{ ui.activityFilter=value; render(); },
-  "source-filter":(_,value)=>{ ui.source=value; render(); },
   "task-filter":(_,value)=>{ ui.taskFilter=value; render(); },
   "activity-tab":(_,value)=>{ ui.activityTab=value; render(); },
+  "activity-back":()=>{
+    if(ui.activityFrom==="market") return go("market");
+    ui.homeTab=activityFor(ui.activityId)?.kind==="task"?"tasks":"campaigns";
+    go("home");
+  },
   "open-activity":id=>openActivity(id),
   "open-applications":id=>openActivity(id,"applications"),
+  "open-task-deliveries":(id,stage)=>openActivity(id,"progress",stage),
+  "task-progress-filter":(_,value)=>{ui.taskProgress=value;render();},
   "review-detail":id=>openModal("review",id),
-  "creator-detail":id=>openModal("creator",id),
+  "creator-detail":(id,applicationId)=>openModal("creator",id,{applicationId}),
   "video-preview":id=>openModal("video",id),
   "application-detail":id=>openModal("application",id),
   "task-preview":id=>openModal("task-preview",id),
@@ -1575,7 +1765,7 @@ const handlers={
   negotiate:id=>openModal("negotiate",id),
   "cancel-order":id=>openModal("cancel-order",id),
   "submit-link":id=>openModal("link",id),
-  proposal:id=>openModal("proposal",id),
+  "invite-applicant":id=>openModal("invite-applicant",id),
   "strategy-list":(_,value)=>{ui.strategyList=value;render();},
   "select-creator":id=>{
     ui.strategyCreator=id;
@@ -1591,8 +1781,19 @@ const handlers={
   dismiss:closeModal,
   "step-jump":(_,value)=>{if(+value<=draft().unlocked) setStep(+value);},
   "step-prev":()=>setStep(Math.max(1,draft().step-1)),
-  "save-draft":()=>{ save(); ui.homeTab="activities"; ui.activityFilter="draft"; ui.source=""; go("home"); notice("Campaign 草稿已保存"); },
-  "save-task":()=>{save(); ui.taskFilter="draft"; go("market"); notice("任务草稿已保存");},
+  "save-draft":()=>{ save(); ui.homeTab="campaigns"; ui.activityFilter="draft"; go("home"); notice("Campaign 草稿已保存"); },
+  "save-task":()=>{save(); openMyTasks("draft"); notice("任务草稿已保存");},
+  "my-tasks":()=>openMyTasks(),
+  "fill-task-sample":()=>{taskDraft().message=TASK_SAMPLE; save(); render(); content.querySelector('[name="t.message"]')?.focus();},
+  "send-task-message":()=>taskChat(),
+  "review-task-chat":()=>taskChat(true),
+  "task-entry":()=>{taskDraft().mode="chat"; save(); go("task");},
+  "start-task-manual":()=>{const t=taskDraft(); t.mode="manual"; t.step=0; save(); go("task");},
+  "previous-task-step":()=>{
+    const t=taskDraft();
+    if(t.step>0) t.step-=1; else t.mode="chat";
+    save(); go("task");
+  },
   "brief-stage":(_,value)=>{ui.briefStage=value; render();},
   "brief-entry":()=>{const d=draft();d.briefMode="start";save();go("campaign");},
   "start-manual-brief":()=>{
@@ -1644,6 +1845,8 @@ const handlers={
   exclude:id=>{draft().excluded.push(id);save();refreshStrategy();notice("已从样例候选中移除");},
   "simulate-accept":id=>{
     const row=db.collaborations.find(item=>item.id===id);
+    const apply=db.applications.find(item=>item.activityId===row.activityId&&item.creator===row.creator&&item.status==="invited");
+    if(apply) return handleApplication(apply.id,"accepted");
     confirmOrder(id,row.status==="quoted"?"商家确认达人报价":"达人已接受邀约");
   },
   "simulate-quote":id=>{
@@ -1675,7 +1878,7 @@ const handlers={
   reset:()=>openModal("reset"),
   "confirm-reset":()=>{
     db=seed();save();closeModal();
-    Object.assign(ui,{homeTab:"orders",activityFilter:"open",source:"",taskFilter:"open",briefStage:"invite",filterOpen:false,profileOpen:false,strategyCreator:"",strategyList:"matches",orderStage:"",orderFilters:{query:"",activity:"",platform:"",language:"",updated:""},fileError:"",lastCreated:""});
+    Object.assign(ui,{homeTab:"orders",activityFilter:"open",taskFilter:"open",taskProgress:"all",activityFrom:"home",briefStage:"invite",filterOpen:false,profileOpen:false,strategyCreator:"",strategyList:"matches",orderStage:"",orderFilters:{query:"",activity:"",platform:"",language:"",updated:""},fileError:"",lastCreated:""});
     go("home");notice("样例数据已恢复");
   }
 };
@@ -1686,14 +1889,14 @@ document.addEventListener("click",event=>{
 });
 document.addEventListener("submit",event=>{
   const form=event.target;
-  const known=["campaign-form","task-form","changes-form","link-form","proposal-form","invite-form","quote-form","cancel-form"];
+  const known=["campaign-form","task-form","changes-form","link-form","task-invite-form","invite-form","quote-form","cancel-form"];
   if(!known.includes(form.id)) return;
   event.preventDefault();
   ui.formError="";
   const id=form.dataset.id;
   const data=new FormData(form);
   if(form.id==="campaign-form") return campaignNext();
-  if(form.id==="task-form") return publishTask();
+  if(form.id==="task-form") return taskNext();
   if(!form.reportValidity()) return;
   if(form.id==="changes-form") {
     const feedback=String(data.get("feedback")).trim();
@@ -1714,12 +1917,18 @@ document.addEventListener("submit",event=>{
     if(!reason) {form.elements.reason.setCustomValidity("请填写取消原因。");form.reportValidity();form.elements.reason.setCustomValidity("");return;}
     return updateRow(id,"cancelled","订单已取消："+reason);
   }
-  if(form.id==="proposal-form") {
-    const apply=db.applications.find(item=>item.id===id);
+  if(form.id==="task-invite-form") {
+    const apply=db.applications.find(candidate=>candidate.id===id);
+    if(apply?.status!=="pending"||!remaining(activityFor(apply.activityId))) return;
     const visit=String(data.get("visit")).trim();
-    if(!visit) return;
-    apply.price=Number(data.get("price"));apply.visit=visit;apply.status="offer";
-    save();closeModal();render();notice("新条件已记录，等待达人确认");return;
+    if(!visit) {
+      form.elements.visit.setCustomValidity("请填写建议的到店时间。");
+      form.reportValidity();
+      form.elements.visit.setCustomValidity("");
+      return;
+    }
+    apply.visit=visit;
+    return handleApplication(id,"invited");
   }
   if(form.id==="invite-form") {
     const item=activityFor(id),selected=new Set(data.getAll("creator"));
@@ -1734,6 +1943,7 @@ document.addEventListener("submit",event=>{
   }
 });
 render();
+
 
 </script>
 </body>
