@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens: see DESIGN.md (source of truth). */
+@layer base {
+  :root {
+    /* Colour tokens are OKLCH channels so Tailwind can add alpha: oklch(var(--x) / a). Hex references live in DESIGN.md. */
+    /* Palette from the POP LOCAL logo: tomato orange + mint on the logo's warm paper. */
+    --bg: 0.986 0.007 80;
+    --surface: 1 0 0;
+    --surface-2: 0.968 0.006 75;
+    --fg: 0.24 0.015 50;
+    --muted: 0.5 0.012 55;
+    --faint: 0.62 0.01 60;
+    --border: 0.918 0.007 75;
+    --kopi: 0.27 0.02 45;
+    --kopi-hover: 0.34 0.02 45;
+    /* Auth showcase panel (优化2): a deep roasted-coffee night, not Sojet navy. */
+    --night: 0.19 0.018 45;
+    --on-kopi-muted: 0.8 0.01 60;
+    --pop: 0.665 0.22 35;
+    --mint: 0.737 0.151 165;
+    --mint-soft: 0.955 0.04 165;
+    --accent: 0.59 0.2 35;
+    --accent-hover: 0.54 0.19 35;
+    --accent-soft: 0.955 0.03 40;
+    --accent-fg: 1 0 0;
+    --success: 0.52 0.11 165;
+    --success-soft: 0.955 0.04 165;
+    --warning: 0.8 0.14 80;
+    --warning-text: 0.55 0.11 70;
+    --error: 0.5 0.18 25;
+
+    --shadow-float: 0 16px 40px -12px oklch(0.24 0.015 50 / 0.18), 0 2px 6px oklch(0.24 0.015 50 / 0.06);
+    --shadow-paper: 0 1px 2px oklch(0.24 0.015 50 / 0.06), 0 8px 24px -12px oklch(0.24 0.015 50 / 0.16);
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  * {
+    @apply border-line;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-base leading-relaxed text-ink antialiased;
+  }
+
+  ::selection {
+    background: oklch(var(--accent-soft));
+    color: oklch(var(--fg));
+  }
+
+  /* One focus treatment everywhere: 2px sambal ring with a 2px gap. */
+  :focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px oklch(var(--bg)),
+      0 0 0 4px oklch(var(--accent));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Headline voice: Plus Jakarta Sans ExtraBold, a rounded-geometric cousin of the logo lettering. */
+  .font-display {
+    font-family: var(--font-jakarta), var(--font-noto-sans-sc), system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+  :lang(zh) .font-display {
+    letter-spacing: 0;
+  }
+
+  /* Receipt paper: torn top and bottom edges, drawn with a mask so it works on any background. */
+  .receipt-paper {
+    --tooth: 8px;
+    background: oklch(var(--surface));
+    -webkit-mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x,
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x;
+    mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x,
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x;
+    padding-top: calc(var(--tooth) + 12px);
+    padding-bottom: calc(var(--tooth) + 12px);
+  }
+
+  /* Masks clip box-shadow, so the paper's shadow sits on a wrapper as a drop-shadow. */
+  .receipt-shadow {
+    filter: drop-shadow(0 1px 1px oklch(0.24 0.015 50 / 0.06)) drop-shadow(0 10px 18px oklch(0.24 0.015 50 / 0.1));
+  }
+
+  /* Dotted leader between a receipt label and its value. */
+  .leader {
+    flex: 1 1 auto;
+    min-width: 12px;
+    border-bottom: 1.5px dotted oklch(var(--faint));
+    transform: translateY(-4px);
+  }
+
+  .rule-dashed {
+    border-top: 1.5px dashed oklch(var(--border));
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .tabular,
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
