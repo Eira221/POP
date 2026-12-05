@@ -1,0 +1,13 @@
+node_modules
+.next
+.data
+.env*
+.git
+*.docx
+~$*
+demos
+docs
+dataset_influncer
+tsconfig.tsbuildinfo
+Dockerfile
+.dockerignore
