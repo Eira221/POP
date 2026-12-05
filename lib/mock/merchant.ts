@@ -163,14 +163,14 @@ function median(values: number[]) {
 
 // Food and café photos (Unsplash), so the demo looks like store visits rather than random scenery.
 export function unsplash(id: string) { return `https://images.unsplash.com/photo-${id}?w=640&h=800&fit=crop&q=70`; }
-const FOOD_PHOTOS = [
+export const FOOD_PHOTOS = [
   "1504674900247-0877df9cc836", "1493770348161-369560ae357d", "1512621776951-a57141f2eefd", "1540189549336-e6e99c3679fe",
   "1565299624946-b28f40a0ae38", "1567620905732-2d1ec7ab7445", "1517248135467-4c7edcad34c4", "1414235077428-338989a2e8c0",
   "1546069901-ba9599a7e63c", "1555396273-367ea4eb4db5", "1559339352-11d035aa65de", "1569718212165-3a8278d5f624",
   "1563245372-f21724e3856d", "1525755662778-989d0524087e", "1482049016688-2d3e1b311543", "1550547660-d9450f859349",
   "1568901346375-23c9450c58cd",
 ];
-const CAFE_PHOTOS = [
+export const CAFE_PHOTOS = [
   "1509042239860-f550ce710b93", "1495474472287-4d71bcdd2085", "1551024601-bec78aea704b", "1488477181946-6428a0291777",
   "1501339847302-ac426a4a7cbb", "1445116572660-236099ec97a0", "1511920170033-f8396924c348", "1461023058943-07fcbe16d735",
   "1484723091739-30a097e8f929", "1578985545062-69928b1d9587", "1558961363-fa8fdf82db35", "1497935586351-b67a49e012bf",
@@ -513,7 +513,7 @@ export function emptyBrief(): CampaignBrief {
     area: "bangsar",
     address: currentStore.address,
     experience: "",
-    reward: { type: "fixed", amount: 600 },
+    reward: { type: "creator_quote", min: 400, amount: 600 },
     deliverable: { platform: "tiktok", format: "short_video", count: 1 },
     visitFrom: addDays(TODAY, 3),
     visitTo: addDays(TODAY, 14),
@@ -535,7 +535,7 @@ export function emptyBrief(): CampaignBrief {
 const sampleBrief: CampaignBrief = {
   ...emptyBrief(),
   experience: "Signature oat latte + one croissant, for two",
-  reward: { type: "creator_quote", amount: 800 },
+  reward: { type: "creator_quote", min: 500, amount: 800 },
   visitSlots: "Weekdays 11:30–14:00",
   keyMessage: "The oat latte is new: smooth, never too heavy",
   mustShoot: "Oat latte in the first 3 seconds; latte-art close-up, window seats, the shop sign",
@@ -635,7 +635,7 @@ export function seedActivities(): Activity[] {
       brief: {
         ...sampleBrief,
         experience: "Any two dishes from the new weekend brunch menu + two drinks",
-        reward: { type: "creator_quote", amount: 1100 },
+        reward: { type: "creator_quote", min: 700, amount: 1100 },
         visitSlots: "Sat & Sun 10:00–14:00",
         mustShoot: "Pandan pancakes from the new menu in the first 3 seconds; natural window light; two people sharing",
         draftDue: addDays(TODAY, 9),
@@ -795,9 +795,9 @@ export function seedCollabs(): Collaboration[] {
     collab("co-3", "act-oat", "adamhazly", "invite", "awaiting_visit", 3, {
       history: [{ at: addDays(TODAY, -10), key: "invited" }, { at: addDays(TODAY, -6), key: "accepted" }],
     }),
-    collab("co-4", "act-oat", "qtqie._", "invite", "awaiting_reply", 1, { fee: { type: "creator_quote", amount: 800 } }),
+    collab("co-4", "act-oat", "qtqie._", "invite", "awaiting_reply", 1, { fee: { type: "creator_quote", min: 500, amount: 800 } }),
     collab("co-12", "act-oat", "sarahjuliafoodie", "invite", "quoted", 1, {
-      fee: { type: "creator_quote", amount: 800 },
+      fee: { type: "creator_quote", min: 500, amount: 800 },
       quote: 750,
       history: [{ at: addDays(TODAY, -4), key: "invited" }, { at: addDays(TODAY, -1), key: "quoted", params: { amount: 750 } }],
     }),
@@ -863,7 +863,7 @@ export function seedCollabs(): Collaboration[] {
     }),
     // Mia (the demo creator account) also has a fresh invite that asks for a quote, and a finished job.
     collab("co-13", "act-brunch", "mia.tandian", "invite", "awaiting_reply", 2, {
-      fee: { type: "creator_quote", amount: 1100 },
+      fee: { type: "creator_quote", min: 700, amount: 1100 },
       visitSlot: "Saturday 10:00–14:00",
       history: [{ at: addDays(TODAY, -1), key: "invited" }],
     }),

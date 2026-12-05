@@ -102,8 +102,14 @@ export function CollabSheets({ collab: c, kind, setKind, onDone }: { collab: Col
     setErr(false);
     setFile("");
     setLink("");
-    if (kind === "quote") setAmount(String(quoteSuggestion(profile, c.fee.amount)?.low ?? ""));
-  }, [kind, c.id, c.fee.amount, profile]);
+    if (kind === "quote") {
+      // Start from the creator's own suggestion, kept inside the store's range; else the middle of it.
+      const lo = c.fee.min ?? 0;
+      const hi = c.fee.amount ?? 0;
+      const s = quoteSuggestion(profile, hi)?.low;
+      setAmount(String(s != null ? Math.min(hi || s, Math.max(lo, s)) : hi ? Math.round((lo + hi) / 2 / 50) * 50 : ""));
+    }
+  }, [kind, c.id, c.fee.amount, c.fee.min, profile]);
 
   const close = (o: boolean) => !o && setKind(null);
   const done = (k: SheetKind) => {
@@ -112,6 +118,8 @@ export function CollabSheets({ collab: c, kind, setKind, onDone }: { collab: Col
   };
   const sub = `${storeName} · ${area}`;
   const suggestion = quoteSuggestion(profile, c.fee.amount);
+  // 优化3: quotes stay inside the store's min–max.
+  const outOfRange = !!Number(amount) && ((c.fee.min != null && Number(amount) < c.fee.min) || (c.fee.amount != null && Number(amount) > c.fee.amount));
   const domain: Record<Platform, RegExp> = { tiktok: /tiktok\.com/i, instagram: /instagram\.com/i, xiaohongshu: /xiaohongshu\.com|xhslink\.com/i, youtube: /youtube\.com|youtu\.be/i };
   const reasons = ["time", "price", "direction", "far", "other"] as const;
 
@@ -155,7 +163,7 @@ export function CollabSheets({ collab: c, kind, setKind, onDone }: { collab: Col
             </Button>
             <Button
               className="flex-[2]"
-              disabled={!Number(amount)}
+              disabled={!Number(amount) || outOfRange}
               onClick={() => {
                 updateCollab(c.id, { type: "creator_quote", amount: Number(amount) });
                 done("quote");
@@ -171,7 +179,13 @@ export function CollabSheets({ collab: c, kind, setKind, onDone }: { collab: Col
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-faint">RM</span>
           <Input id="quote" inputMode="numeric" className="h-12 pl-11 text-lg font-semibold tabular-nums" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))} />
         </div>
-        {c.fee.amount ? <FieldHint>{t("sheet.cap", { amount: formatRM(c.fee.amount) })}</FieldHint> : null}
+        {c.fee.amount ? (
+          outOfRange ? (
+            <p className="mt-1.5 text-xs text-danger">{t("sheet.outOfRange", { min: formatRM(c.fee.min ?? 0), max: formatRM(c.fee.amount) })}</p>
+          ) : (
+            <FieldHint>{t("sheet.cap", { min: formatRM(c.fee.min ?? 0), max: formatRM(c.fee.amount) })}</FieldHint>
+          )
+        ) : null}
         {/* 优化2: one quote per order. The store can confirm it or counter once; the creator can't re-quote. */}
         <p className="mt-2 text-xs text-ink-muted">{t("sheet.quoteOnce")}</p>
         {/* The only AI on the creator side: a range from the creator's own numbers, with the same stamp as the merchant side. */}

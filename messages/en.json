@@ -424,9 +424,9 @@
       "photo_post": "Photo post"
     },
     "rewardType": {
-      "fixed": "Fixed fee",
+      "fixed": "Fixed cash",
       "experience": "In-store experience",
-      "creator_quote": "Creator quotes",
+      "creator_quote": "Cash range",
       "none": "No cash fee"
     },
     "reasonShort": {
@@ -642,8 +642,8 @@
       "itemPlaceholder": "e.g. Afternoon tea set for two",
       "mustShootPlaceholder": "e.g. Oat latte in the first 3 seconds; latte-art close-up; window seats",
       "rewardHint": {
-        "fixed": "The same fee for everyone.",
-        "creator_quote": "Creators quote up to your cap. You confirm anything above it.",
+        "fixed": "Set the lowest and highest you will pay per creator. The same number twice makes a fixed fee.",
+        "creator_quote": "Each creator quotes once inside this range. You confirm it or make one counter-offer.",
         "experience": "Pay in food or services.",
         "none": "No cash. Creators will see this in the invite."
       },
@@ -657,7 +657,12 @@
         "rules": "Organised by rules"
       },
       "parsePartial": "Filled {filled} of 7 required items. Fill the {left} highlighted ones.",
-      "parseAll": "All 7 required items filled. Give them a quick check."
+      "parseAll": "All 7 required items filled. Give them a quick check.",
+      "cashFee": "Cash fee",
+      "feeMin": "Lowest (RM)",
+      "feeMax": "Highest (RM)",
+      "feeMinShort": "Min RM",
+      "feeMaxShort": "Max RM"
     },
     "s4": {
       "scale": "Campaign size",
@@ -668,7 +673,7 @@
       "budget": "Budget and terms",
       "rewardType": "Fee type",
       "knownTotal": "Known total",
-      "awaitingQuotes": "Awaiting quotes",
+      "awaitingQuotes": "Quotes within range",
       "offlineNote": "Payment is settled directly between you and the creator for now.",
       "recipients": "Recipients · {n}",
       "noRecipients": "No recipients yet. Go back to step 2 to shortlist creators.",
@@ -689,8 +694,8 @@
       "pendingHint": "Confirm these in step 1 before sending.",
       "creatorSees": "The invite creators get",
       "billHead": "Invite bill",
-      "toQuote": "To quote",
-      "quoteCap": "{n} × up to {amount}",
+      "toQuote": "{range}",
+      "quoteCap": "{n} × {range}",
       "planTotal": "Estimated for {n} planned"
     },
     "done": {
@@ -713,7 +718,8 @@
       "required": "Please fill this in",
       "publishBeforeDraft": "Publish date must be after the draft due date",
       "draftBeforeVisit": "Draft due must be after the first visit day",
-      "visitOrder": "The end date can't be before the start"
+      "visitOrder": "The end date can't be before the start",
+      "feeOrder": "The lowest amount can't be above the highest."
     }
   },
   "brand": {
@@ -725,7 +731,8 @@
     "experienceBare": "Visit experience",
     "quoteUpTo": "Creator quotes · up to {amount}",
     "quote": "Creator quotes",
-    "none": "No cash reward"
+    "none": "No cash reward",
+    "range": "{min}–{max} per creator"
   },
   "orders": {
     "title": "Orders",
@@ -844,7 +851,7 @@
       "nextClosed": "Closed",
       "viewProfile": "View profile",
       "quoteLine": "The creator's quote",
-      "budgetLine": "your cap {amount}",
+      "budgetLine": "your range {min}–{max}",
       "confirmQuote": "Confirm quote",
       "counter": "Counter",
       "counterAmount": "Your counter (RM)",
@@ -1326,7 +1333,7 @@
       "closed": "Closed",
       "remind": "Nudge them",
       "awaiting_reply": "The store invited you. Check the terms and accept if it works.",
-      "awaiting_reply_quote": "They want your quote. Their cap is {amount}.",
+      "awaiting_reply_quote": "They want your quote, between {min} and {max}.",
       "negotiating": "They countered with {amount} (you quoted {quote}).",
       "awaiting_visit": "Visit on {slot}, then send the draft",
       "awaiting_draft": "Send v{v} when it's ready",
@@ -1405,7 +1412,7 @@
       "acceptNote": "Once you accept, the store sees your confirmed visit time.",
       "quoteTitle": "Your quote",
       "quoteLabel": "Your price",
-      "cap": "Their cap is {amount}",
+      "cap": "Quote between {min} and {max}.",
       "suggest": "Suggested {low}–{high}",
       "suggestWhy": "From your median {plays} plays (last 10) and {n} similar jobs nearby",
       "use": "Use",
@@ -1440,7 +1447,8 @@
       "wrongDomain": "That's not a {platform} link",
       "linkHint": "Should be a {platform} link",
       "window": "Best posted {window}",
-      "quoteOnce": "You can send one quote. After that the store confirms it or makes one counter-offer."
+      "quoteOnce": "You can send one quote. After that the store confirms it or makes one counter-offer.",
+      "outOfRange": "Keep it between {min} and {max}."
     },
     "apply": {
       "title": "Apply for this task",
@@ -1557,6 +1565,7 @@
     "NETWORK": "Can't reach the server. Your change may not be saved.",
     "UNAUTHENTICATED": "Your sign-in expired. Please log in again.",
     "generic": "That didn't save. Showing the server's data again.",
-    "QUOTE_ALREADY_SENT": "You've already sent a quote. Each order takes one quote."
+    "QUOTE_ALREADY_SENT": "You've already sent a quote. Each order takes one quote.",
+    "QUOTE_OUT_OF_RANGE": "Quote inside the store's range."
   }
 }

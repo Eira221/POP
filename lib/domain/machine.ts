@@ -56,7 +56,8 @@ export type MachineError =
   | "NOTE_REQUIRED"
   | "INVALID_URL"
   | "LINK_PLATFORM_MISMATCH"
-  | "QUOTE_ALREADY_SENT";
+  | "QUOTE_ALREADY_SENT"
+  | "QUOTE_OUT_OF_RANGE";
 
 export interface MachineContext {
   today: string;
@@ -170,10 +171,12 @@ export function applyAction(c: Collaboration, a: CollabAction, ctx: MachineConte
     case "simulate_accept": {
       // Quote-type invites go through 已报价; the demo picks a quote from the creator's own range.
       if (c.fee.type === "creator_quote") {
-        // Library bloggers have no range: the demo quotes 90% of the merchant's ceiling (RM 600 if none).
-        const quote = profile.quote
+        // Library bloggers have no range: the demo quotes 90% of the merchant's ceiling (RM 600 if none),
+        // then keeps it inside the store's range.
+        const raw = profile.quote
           ? Math.round((profile.quote.min + 100) / 50) * 50
           : Math.round(((c.fee.amount ?? 650) * 0.9) / 50) * 50;
+        const quote = Math.min(c.fee.amount ?? raw, Math.max(c.fee.min ?? 0, raw));
         return next("quoted", ev("quoted", { amount: quote }), { quote });
       }
       return next("awaiting_visit", ev("accepted"));
@@ -185,6 +188,8 @@ export function applyAction(c: Collaboration, a: CollabAction, ctx: MachineConte
       // One quote per order (优化2): a creator can't quote again once a quote exists.
       if (c.quote != null) return { ok: false, code: "QUOTE_ALREADY_SENT" };
       if (!(a.amount > 0)) return { ok: false, code: "INVALID_AMOUNT" };
+      // 优化3: the quote must sit inside the store's range.
+      if ((c.fee.min != null && a.amount < c.fee.min) || (c.fee.amount != null && a.amount > c.fee.amount)) return { ok: false, code: "QUOTE_OUT_OF_RANGE" };
       return next("quoted", ev("quoted", { amount: a.amount }), { quote: a.amount });
     case "confirm_quote":
       if (!c.quote) return { ok: false, code: "QUOTE_REQUIRED" };

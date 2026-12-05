@@ -424,9 +424,9 @@
       "photo_post": "Hantaran foto"
     },
     "rewardType": {
-      "fixed": "Bayaran tetap",
+      "fixed": "Tunai tetap",
       "experience": "Pengalaman di kedai",
-      "creator_quote": "Kreator beri sebut harga",
+      "creator_quote": "Julat tunai",
       "none": "Tiada bayaran tunai"
     },
     "reasonShort": {
@@ -642,8 +642,8 @@
       "itemPlaceholder": "cth. Set minum petang untuk dua orang",
       "mustShootPlaceholder": "cth. Oat latte dalam 3 saat pertama; close-up seni latte; tempat duduk tepi tingkap",
       "rewardHint": {
-        "fixed": "Bayaran sama untuk semua.",
-        "creator_quote": "Kreator beri sebut harga sehingga had anda. Anda sahkan jika melebihinya.",
+        "fixed": "Tetapkan bayaran terendah dan tertinggi bagi setiap kreator. Nombor yang sama menjadikannya bayaran tetap.",
+        "creator_quote": "Setiap kreator memberi satu sebut harga dalam julat ini. Anda sahkan atau buat satu tawaran balas.",
         "experience": "Bayar dengan makanan atau perkhidmatan.",
         "none": "Tiada tunai. Kreator akan nampak ini dalam jemputan."
       },
@@ -657,7 +657,12 @@
         "rules": "Disusun ikut peraturan"
       },
       "parsePartial": "{filled} daripada 7 item wajib diisi. Isi {left} yang ditanda.",
-      "parseAll": "Kesemua 7 item wajib diisi. Semak sekali lagi."
+      "parseAll": "Kesemua 7 item wajib diisi. Semak sekali lagi.",
+      "cashFee": "Bayaran tunai",
+      "feeMin": "Terendah (RM)",
+      "feeMax": "Tertinggi (RM)",
+      "feeMinShort": "Min RM",
+      "feeMaxShort": "Maks RM"
     },
     "s4": {
       "scale": "Saiz kempen",
@@ -668,7 +673,7 @@
       "budget": "Bajet dan terma",
       "rewardType": "Jenis bayaran",
       "knownTotal": "Jumlah diketahui",
-      "awaitingQuotes": "Menunggu sebut harga",
+      "awaitingQuotes": "Sebut harga dalam julat",
       "offlineNote": "Buat masa ini bayaran diselesaikan terus antara anda dan kreator.",
       "recipients": "Penerima · {n}",
       "noRecipients": "Belum ada penerima. Kembali ke langkah 2 untuk menyenarai pendek kreator.",
@@ -689,8 +694,8 @@
       "pendingHint": "Sahkan perkara ini di langkah 1 sebelum dihantar.",
       "creatorSees": "Jemputan yang kreator terima",
       "billHead": "Bil jemputan",
-      "toQuote": "Untuk sebut harga",
-      "quoteCap": "{n} × sehingga {amount}",
+      "toQuote": "{range}",
+      "quoteCap": "{n} × {range}",
       "planTotal": "Anggaran untuk {n} dirancang"
     },
     "done": {
@@ -713,7 +718,8 @@
       "required": "Sila isi ruangan ini",
       "publishBeforeDraft": "Tarikh terbit mesti selepas tarikh akhir draf",
       "draftBeforeVisit": "Tarikh akhir draf mesti selepas hari lawatan pertama",
-      "visitOrder": "Tarikh tamat tidak boleh sebelum tarikh mula"
+      "visitOrder": "Tarikh tamat tidak boleh sebelum tarikh mula",
+      "feeOrder": "Jumlah terendah tidak boleh melebihi yang tertinggi."
     }
   },
   "brand": {
@@ -725,7 +731,8 @@
     "experienceBare": "Pengalaman lawatan",
     "quoteUpTo": "Kreator beri sebut harga · sehingga {amount}",
     "quote": "Kreator beri sebut harga",
-    "none": "Tiada ganjaran tunai"
+    "none": "Tiada ganjaran tunai",
+    "range": "{min}–{max} setiap kreator"
   },
   "orders": {
     "title": "Pesanan",
@@ -844,7 +851,7 @@
       "nextClosed": "Ditutup",
       "viewProfile": "Lihat profil",
       "quoteLine": "Sebut harga kreator",
-      "budgetLine": "had anda {amount}",
+      "budgetLine": "julat anda {min}–{max}",
       "confirmQuote": "Sahkan sebut harga",
       "counter": "Tawaran balas",
       "counterAmount": "Tawaran balas anda (RM)",
@@ -1326,7 +1333,7 @@
       "closed": "Ditutup",
       "remind": "Ingatkan mereka",
       "awaiting_reply": "Kedai menjemput anda. Semak terma dan terima jika sesuai.",
-      "awaiting_reply_quote": "Mereka minta sebut harga anda. Had mereka {amount}.",
+      "awaiting_reply_quote": "Mereka mahu sebut harga anda, antara {min} dan {max}.",
       "negotiating": "Mereka tawar {amount} (anda minta {quote}).",
       "awaiting_visit": "Datang {slot}, hantar draf selepas itu",
       "awaiting_draft": "Hantar v{v} bila siap",
@@ -1405,7 +1412,7 @@
       "acceptNote": "Selepas anda terima, kedai nampak masa lawatan anda.",
       "quoteTitle": "Sebut harga anda",
       "quoteLabel": "Harga anda",
-      "cap": "Had mereka {amount}",
+      "cap": "Sebut harga antara {min} dan {max}.",
       "suggest": "Cadangan {low}–{high}",
       "suggestWhy": "Berdasarkan median {plays} tontonan (10 terakhir) dan {n} kerja serupa berdekatan",
       "use": "Guna",
@@ -1440,7 +1447,8 @@
       "wrongDomain": "Itu bukan pautan {platform}",
       "linkHint": "Mesti pautan {platform}",
       "window": "Paling baik disiarkan {window}",
-      "quoteOnce": "Anda boleh hantar satu sebut harga sahaja. Selepas itu kedai mengesahkan atau membuat satu tawaran balas."
+      "quoteOnce": "Anda boleh hantar satu sebut harga sahaja. Selepas itu kedai mengesahkan atau membuat satu tawaran balas.",
+      "outOfRange": "Kekalkan antara {min} dan {max}."
     },
     "apply": {
       "title": "Mohon tugasan ini",
@@ -1557,6 +1565,7 @@
     "NETWORK": "Tidak dapat menghubungi pelayan. Perubahan mungkin tidak disimpan.",
     "UNAUTHENTICATED": "Sesi tamat. Sila log masuk semula.",
     "generic": "Tidak berjaya disimpan. Data pelayan dipaparkan semula.",
-    "QUOTE_ALREADY_SENT": "Sebut harga sudah dihantar. Setiap pesanan hanya satu sebut harga."
+    "QUOTE_ALREADY_SENT": "Sebut harga sudah dihantar. Setiap pesanan hanya satu sebut harga.",
+    "QUOTE_OUT_OF_RANGE": "Sebut harga dalam julat kedai."
   }
 }

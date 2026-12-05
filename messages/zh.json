@@ -424,9 +424,9 @@
       "photo_post": "图文"
     },
     "rewardType": {
-      "fixed": "固定报酬",
+      "fixed": "固定现金",
       "experience": "到店体验置换",
-      "creator_quote": "达人报价",
+      "creator_quote": "现金区间",
       "none": "无现金报酬"
     },
     "reasonShort": {
@@ -642,8 +642,8 @@
       "itemPlaceholder": "例如：两人份下午茶套餐",
       "mustShootPlaceholder": "例如：开头 3 秒出现燕麦拿铁；拉花特写；靠窗座位",
       "rewardHint": {
-        "fixed": "每位达人同样的金额。",
-        "creator_quote": "达人报价，不超过你的上限。超出的需要你确认。",
+        "fixed": "设置每位达人的最低和最高报酬。两个数相同就是固定报酬。",
+        "creator_quote": "达人在这个区间内报价一次，你可以确认或还价一次。",
         "experience": "用产品或服务作为报酬。",
         "none": "没有现金报酬，达人会在邀约里看到。"
       },
@@ -657,7 +657,12 @@
         "rules": "规则整理"
       },
       "parsePartial": "已填好 {filled}/7 项必填，剩下 {left} 项已标出，请补上。",
-      "parseAll": "7 项必填都已填好，核对一下即可。"
+      "parseAll": "7 项必填都已填好，核对一下即可。",
+      "cashFee": "现金报酬",
+      "feeMin": "最低金额 (RM)",
+      "feeMax": "最高金额 (RM)",
+      "feeMinShort": "最低 RM",
+      "feeMaxShort": "最高 RM"
     },
     "s4": {
       "scale": "投放规模",
@@ -668,7 +673,7 @@
       "budget": "预算与合作条件",
       "rewardType": "报酬方式",
       "knownTotal": "已知金额合计",
-      "awaitingQuotes": "待达人报价",
+      "awaitingQuotes": "区间内待报价",
       "offlineNote": "首版由双方线下结算，平台不托管资金。",
       "recipients": "本次收件人 · {n}",
       "noRecipients": "还没有收件人，回到第 2 步加入待邀。",
@@ -689,8 +694,8 @@
       "pendingHint": "发出前请先在第 1 步确认这些事项。",
       "creatorSees": "达人收到的邀约",
       "billHead": "邀约账单",
-      "toQuote": "待报价",
-      "quoteCap": "{n} 位 × 上限 {amount}",
+      "toQuote": "{range}",
+      "quoteCap": "{n} × {range}",
       "planTotal": "按 {n} 位计划人数估算"
     },
     "done": {
@@ -713,7 +718,8 @@
       "required": "请填写这一项",
       "publishBeforeDraft": "发布截止要晚于出稿截止",
       "draftBeforeVisit": "出稿截止要晚于到店开始日期",
-      "visitOrder": "结束日期不能早于开始日期"
+      "visitOrder": "结束日期不能早于开始日期",
+      "feeOrder": "最低金额不能高于最高金额。"
     }
   },
   "brand": {
@@ -725,7 +731,8 @@
     "experienceBare": "到店体验置换",
     "quoteUpTo": "达人报价 · 上限 {amount}",
     "quote": "达人报价",
-    "none": "无现金报酬"
+    "none": "无现金报酬",
+    "range": "{min}–{max} / 人"
   },
   "orders": {
     "title": "订单管理",
@@ -844,7 +851,7 @@
       "nextClosed": "已结束",
       "viewProfile": "查看达人资料",
       "quoteLine": "达人报价",
-      "budgetLine": "你的上限 {amount}",
+      "budgetLine": "你的区间 {min}–{max}",
       "confirmQuote": "确认报价",
       "counter": "还价",
       "counterAmount": "你的还价 (RM)",
@@ -1326,7 +1333,7 @@
       "closed": "已结束",
       "remind": "提醒一下",
       "awaiting_reply": "商家邀你合作。看看条款，合适就接受。",
-      "awaiting_reply_quote": "商家请你报价，预算上限 {amount}。",
+      "awaiting_reply_quote": "商家请你报价，范围 {min}–{max}。",
       "negotiating": "商家还价 {amount}（你报的是 {quote}）。",
       "awaiting_visit": "{slot} 到店，拍完再交稿",
       "awaiting_draft": "拍完了就交第 {v} 版",
@@ -1405,7 +1412,7 @@
       "acceptNote": "接受后商家会看到你确认的到店时间。",
       "quoteTitle": "给个报价",
       "quoteLabel": "你的报价",
-      "cap": "商家预算上限 {amount}",
+      "cap": "请在 {min}–{max} 之间报价。",
       "suggest": "建议 {low}–{high}",
       "suggestWhy": "参考：近 10 条中位播放 {plays}，本商圈同类合作 {n} 次",
       "use": "用这个",
@@ -1440,7 +1447,8 @@
       "wrongDomain": "这不是 {platform} 的链接",
       "linkHint": "应为 {platform} 链接",
       "window": "建议 {window} 发布",
-      "quoteOnce": "报价只能提交一次，提交后等商家确认或还价。"
+      "quoteOnce": "报价只能提交一次，提交后等商家确认或还价。",
+      "outOfRange": "报价需在 {min}–{max} 之间。"
     },
     "apply": {
       "title": "报名这个任务",
@@ -1557,6 +1565,7 @@
     "NETWORK": "连不上服务器，改动可能没保存。",
     "UNAUTHENTICATED": "登录已过期，请重新登录。",
     "generic": "没保存成功，已恢复成服务器上的数据。",
-    "QUOTE_ALREADY_SENT": "已经报过价了，每张合作单只能报价一次。"
+    "QUOTE_ALREADY_SENT": "已经报过价了，每张合作单只能报价一次。",
+    "QUOTE_OUT_OF_RANGE": "报价需在商家设定的区间内。"
   }
 }

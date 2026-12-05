@@ -1,6 +1,7 @@
 // "整理并自动填表": read a pasted or imported brief and fill the campaign brief form
 // (layout draft §3, step 3). Label-based rules for the demo; a real build would use a model.
 
+import { cashFee } from "@/lib/domain/fee";
 import type { CampaignBrief, ContentFormat, Platform } from "@/types";
 import { TODAY } from "@/lib/mock/merchant";
 
@@ -13,12 +14,16 @@ export function briefMissing(b: CampaignBrief): BriefKey[] {
 }
 
 /** Field problems for the form: missing items and date order. */
-export function briefErrors(b: CampaignBrief): Partial<Record<BriefKey | "visitTo", "required" | "publishBeforeDraft" | "draftBeforeVisit" | "visitOrder">> {
-  const e: Partial<Record<BriefKey | "visitTo", "required" | "publishBeforeDraft" | "draftBeforeVisit" | "visitOrder">> = {};
+type BriefError = "required" | "publishBeforeDraft" | "draftBeforeVisit" | "visitOrder" | "feeOrder";
+
+export function briefErrors(b: CampaignBrief): Partial<Record<BriefKey | "visitTo" | "reward", BriefError>> {
+  const e: Partial<Record<BriefKey | "visitTo" | "reward", BriefError>> = {};
   for (const k of briefMissing(b)) e[k] = "required";
   if (b.visitFrom && b.visitTo && b.visitTo < b.visitFrom) e.visitTo = "visitOrder";
   if (!e.draftDue && b.visitFrom && b.draftDue < b.visitFrom) e.draftDue = "draftBeforeVisit";
   if (!e.publishDue && b.draftDue && b.publishDue < b.draftDue) e.publishDue = "publishBeforeDraft";
+  // 优化3: cash fees are a min–max range.
+  if (b.reward.type === "fixed" && b.reward.min != null && b.reward.amount != null && b.reward.min > b.reward.amount) e.reward = "feeOrder";
   return e;
 }
 
@@ -92,6 +97,8 @@ const PUBLISH_CTX = /发布|上线|发帖|发出|publish|post (by|before|on)|go 
 const DRAFT_CTX = /稿|初稿|交稿|出稿|draft|submit/i;
 const VISIT_CTX = /到店|探店|拍摄|visit|shoot|film/i;
 const FEE_RE = /(?:RM|MYR|马币|令吉)\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:RM|MYR|马币|令吉|ringgit)/i;
+/** A cash range, e.g. "RM 300–500", "RM300 to RM500", "300-500 马币". */
+const FEE_RANGE_RE = /(?:RM|MYR)\s*(\d[\d,]*)\s*(?:-|–|—|~|～|到|至|to)\s*(?:RM|MYR)?\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:-|–|—|~|～|到|至|to)\s*(\d[\d,]*)\s*(?:RM|MYR|马币|令吉|ringgit)/i;
 
 export interface ParsedBrief {
   patch: Partial<CampaignBrief>;
@@ -165,7 +172,10 @@ export function parseBriefText(text: string): ParsedBrief {
       const fee = part.match(FEE_RE);
       if (fee && !patch.reward) {
         const amount = Number((fee[1] ?? fee[2]).replace(/,/g, ""));
-        if (amount > 0) patch.reward = { type: "fixed", amount };
+        const range = part.match(FEE_RANGE_RE);
+        const [lo, hi] = range ? [Number((range[1] ?? range[3]).replace(/,/g, "")), Number((range[2] ?? range[4]).replace(/,/g, ""))] : [0, 0];
+        if (range && lo > 0 && hi > lo) patch.reward = cashFee(lo, hi);
+        else if (amount > 0) patch.reward = cashFee(amount, amount);
         if (/预算|budget|fee|报酬|酬劳|pay/i.test(part) || part.replace(FEE_RE, "").trim().length < 4) continue;
       }
       if (AVOID_RE.test(part) || (last === "avoid" && /^(也|还有|and|or)?\s*(不要|别|no|nor)/i.test(part))) {

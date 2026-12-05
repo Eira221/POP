@@ -83,7 +83,7 @@ function Body({ c }: { c: Collaboration }) {
 
     switch (c.stage) {
       case "awaiting_reply":
-        return c.fee.type === "creator_quote" ? t("next.awaiting_reply_quote", { amount: formatRM(c.fee.amount ?? 0) }) : t("next.awaiting_reply");
+        return c.fee.type === "creator_quote" ? t("next.awaiting_reply_quote", { min: formatRM(c.fee.min ?? 0), max: formatRM(c.fee.amount ?? 0) }) : t("next.awaiting_reply");
       case "negotiating":
         return t("next.negotiating", { amount: formatRM(c.counterQuote ?? 0), quote: formatRM(c.quote ?? 0) });
       case "awaiting_visit":

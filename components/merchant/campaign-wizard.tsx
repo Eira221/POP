@@ -38,6 +38,7 @@ import { Input } from "@/components/ui/input";
 import { FieldError, FieldHint, Label, Segmented, Select, Textarea, ToggleChip } from "@/components/ui/form-controls";
 import { CreatorDrawer, CreatorProfile } from "./creator-drawer";
 import { useRewardLabel } from "./reward";
+import { cashFee, cashInputs, isCash } from "@/lib/domain/fee";
 import { MatchProgress } from "./match-progress";
 import { PlatformIcon } from "@/components/ai/platform-icon";
 import { generatePersonasRemote, parseBriefRemote, savePersonasRemote, useAiMatch } from "@/lib/client/ai";
@@ -1078,6 +1079,8 @@ function BriefFields({ state, set, group, showErr }: { state: WizardState; set: 
   const b = state.brief;
   const setB = (p: Partial<CampaignBrief>) => set({ brief: { ...b, ...p } });
   const errs = showErr ? briefErrors(b) : {};
+  // A min above the max is flagged as you type, not only on confirm.
+  const feeErr = briefErrors(b).reward;
   const flag = (k: BriefKey) => (state.briefSource === "import" && !state.briefFilled.includes(k) && !errs[k as keyof typeof errs] ? t("s3.notInImport") : undefined);
   const req = <span className="text-sambal"> *</span>;
   const text = (k: keyof CampaignBrief, opts: { area?: boolean; placeholder?: string; required?: boolean } = {}) => {
@@ -1145,28 +1148,48 @@ function BriefFields({ state, set, group, showErr }: { state: WizardState; set: 
         </div>
         <div>
           <Label htmlFor="b-reward">{t("brief.reward")}</Label>
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <Select id="b-reward" value={b.reward.type} onChange={(e) => setB({ reward: { ...b.reward, type: e.target.value as RewardType } })}>
-              {(["fixed", "creator_quote", "experience", "none"] as RewardType[]).map((r) => (
+          {/* 优化3: no "creator quotes" option; a cash fee is a lowest–highest range (equal numbers = fixed). */}
+          <div className={cn("grid gap-2", isCash(b.reward) ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]" : "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
+            <Select
+              id="b-reward"
+              value={isCash(b.reward) ? "fixed" : b.reward.type}
+              onChange={(e) => {
+                const v = e.target.value as RewardType;
+                if (v === "fixed") {
+                  const { min, max } = cashInputs(b.reward);
+                  setB({ reward: cashFee(min, max) });
+                } else setB({ reward: { type: v, item: b.reward.item, detail: b.reward.detail } });
+              }}
+            >
+              {(["fixed", "experience", "none"] as RewardType[]).map((r) => (
                 <option key={r} value={r}>
-                  {t(`rewardType.${r}`)}
+                  {r === "fixed" ? t("s3.cashFee") : t(`rewardType.${r}`)}
                 </option>
               ))}
             </Select>
-            {(b.reward.type === "fixed" || b.reward.type === "creator_quote") && (
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-ink-faint">RM</span>
-                <Input
-                  aria-label={b.reward.type === "fixed" ? t("s3.amount") : t("s3.budgetCap")}
-                  inputMode="numeric"
-                  className="pl-11 font-mono"
-                  value={b.reward.amount ?? ""}
-                  onChange={(e) => setB({ reward: { ...b.reward, amount: e.target.value ? Number(e.target.value.replace(/\D/g, "")) : undefined } })}
-                />
-              </div>
-            )}
+            {isCash(b.reward) &&
+              (["min", "max"] as const).map((end) => {
+                const cur = cashInputs(b.reward);
+                return (
+                  <div key={end} className="relative">
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-ink-faint">{t(end === "min" ? "s3.feeMinShort" : "s3.feeMaxShort")}</span>
+                    <Input
+                      aria-label={t(end === "min" ? "s3.feeMin" : "s3.feeMax")}
+                      inputMode="numeric"
+                      className="pl-[4.75rem] font-mono"
+                      aria-invalid={!!feeErr}
+                      value={cur[end] ?? ""}
+                      onChange={(e) => {
+                        const n = e.target.value ? Number(e.target.value.replace(/\D/g, "")) : undefined;
+                        setB({ reward: cashFee(end === "min" ? n : cur.min, end === "max" ? n : cur.max) });
+                      }}
+                    />
+                  </div>
+                );
+              })}
             {b.reward.type === "experience" && <Input aria-label={t("s3.item")} value={b.reward.item ?? ""} placeholder={t("s3.itemPlaceholder")} onChange={(e) => setB({ reward: { ...b.reward, item: e.target.value } })} />}
           </div>
+          <FieldError>{feeErr ? tErr(feeErr) : undefined}</FieldError>
           <FieldHint>{t(`s3.rewardHint.${b.reward.type}`)}</FieldHint>
         </div>
       </div>
@@ -1458,6 +1481,7 @@ function StepFour({ state, set, matchedCount, onSend }: { state: WizardState; se
   const isFixed = b.reward.type === "fixed";
   const isQuote = b.reward.type === "creator_quote";
   const known = isFixed ? (b.reward.amount ?? 0) * sending : 0;
+  const rangeText = `${formatRM(b.reward.min ?? 0)}–${formatRM(b.reward.amount ?? 0)}`;
   const pending = state.insights.filter((i) => i.unconfirmed).map((i) => tx(i.text));
 
   return (
@@ -1556,7 +1580,7 @@ function StepFour({ state, set, matchedCount, onSend }: { state: WizardState; se
             <dl className="max-h-52 overflow-y-auto">
               {state.selected.map((id) => {
                 const cr = creators.find((x) => x.id === id);
-                return <BillRow key={id} label={`@${cr?.handle}`} value={isFixed ? formatRM(b.reward.amount ?? 0) : isQuote ? t("s4.toQuote") : reward(b.reward)} />;
+                return <BillRow key={id} label={`@${cr?.handle}`} value={isFixed ? formatRM(b.reward.amount ?? 0) : isQuote ? t("s4.toQuote", { range: rangeText }) : reward(b.reward)} />;
               })}
               {sending === 0 && <p className="py-1 text-ink-faint">{t("s4.noRecipients")}</p>}
             </dl>
@@ -1564,7 +1588,7 @@ function StepFour({ state, set, matchedCount, onSend }: { state: WizardState; se
             <dl>
               <BillRow label={t("s4.rewardType")} value={t(`rewardType.${b.reward.type}`)} />
               <BillRow label={t("s4.knownTotal")} value={formatRM(known)} strong />
-              {isQuote && <BillRow label={t("s4.awaitingQuotes")} value={t("s4.quoteCap", { n: sending, amount: formatRM(b.reward.amount ?? 0) })} />}
+              {isQuote && <BillRow label={t("s4.awaitingQuotes")} value={t("s4.quoteCap", { n: sending, range: rangeText })} />}
               {isFixed && target > 0 && <BillRow label={t("s4.planTotal", { n: target })} value={formatRM((b.reward.amount ?? 0) * target)} />}
             </dl>
             <div className="rule-dashed my-3" />

@@ -332,8 +332,10 @@ export type RewardType = "none" | "experience" | "fixed" | "creator_quote";
 /** What the creator gets. Tasks use none / experience / fixed; campaigns may also ask creators to quote. */
 export interface Reward {
   type: RewardType;
-  /** Fixed amount per creator (MYR), or budget ceiling for creator quotes. */
+  /** Fixed amount per creator (MYR), or the top of the range for quote-type orders. */
   amount?: number;
+  /** Bottom of the cash range (优化3). Quote-type orders: the creator quotes within [min, amount]. */
+  min?: number;
   /** Short name of the exchange item, shown in labels, e.g. "双人套餐". */
   item?: string;
   /** Quantity and limits, e.g. "1 份，限周末，两人使用". */

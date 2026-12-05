@@ -78,12 +78,15 @@ const config: Config = {
         slow: "320ms",
       },
       keyframes: {
+        // Auth showcase: the strip of library creators drifts left, one full set per loop.
+        marquee: { from: { transform: "translateX(0)" }, to: { transform: "translateX(-50%)" } },
         "accordion-down": { from: { height: "0" }, to: { height: "var(--radix-accordion-content-height)" } },
         "accordion-up": { from: { height: "var(--radix-accordion-content-height)" }, to: { height: "0" } },
         // Typing caret in the homepage order input.
         caret: { "0%, 49%": { opacity: "1" }, "50%, 100%": { opacity: "0" } },
       },
       animation: {
+        marquee: "marquee 60s linear infinite",
         "accordion-down": "accordion-down 0.22s var(--ease-out)",
         "accordion-up": "accordion-up 0.22s var(--ease-out)",
         caret: "caret 1s steps(1) infinite",

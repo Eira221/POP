@@ -134,7 +134,7 @@ export function OrderDrawer({ orderId, onClose }: { orderId: string | null; onCl
             <p className="font-mono text-2xl font-medium tabular-nums text-ink">{formatRM(c.quote ?? 0)}</p>
             <p className="mt-1 text-sm text-ink-muted">
               {t("drawer.quoteLine")}
-              {c.fee.amount ? ` · ${t("drawer.budgetLine", { amount: formatRM(c.fee.amount) })}` : ""}
+              {c.fee.amount ? ` · ${t("drawer.budgetLine", { min: formatRM(c.fee.min ?? 0), max: formatRM(c.fee.amount) })}` : ""}
             </p>
             {mode === "counter" ? (
               <div className="mt-4">
@@ -158,7 +158,7 @@ export function OrderDrawer({ orderId, onClose }: { orderId: string | null; onCl
                 <Button
                   variant="outline"
                   onClick={() => {
-                    setAmount(String(Math.min(c.fee.amount ?? c.quote ?? 0, Math.round(((c.quote ?? 0) * 0.9) / 10) * 10)));
+                    setAmount(String(Math.max(c.fee.min ?? 0, Math.min(c.fee.amount ?? c.quote ?? 0, Math.round(((c.quote ?? 0) * 0.9) / 10) * 10))));
                     setMode("counter");
                   }}
                 >

@@ -3,6 +3,7 @@
 // model fills and corrects the rest, and everything is normalised and validated before it is returned.
 // No key, a timeout or bad output → the rules' result alone, marked source: "rules".
 
+import { cashFee } from "@/lib/domain/fee";
 import { z } from "zod";
 import type { CampaignBrief, ContentFormat, Platform } from "@/types";
 import { BRIEF_REQUIRED, parseBriefText, type BriefKey } from "@/lib/demo/brief-parse";
@@ -72,6 +73,7 @@ const BriefOut = z.object({
   format,
   count: posInt(20),
   feeAmount: posInt(100000),
+  feeMin: posInt(100000),
 });
 
 const BRIEF_SYSTEM = `You turn a merchant's campaign brief (Chinese, English or Malay, often informal, sometimes voice-typed) into JSON for a store-visit creator campaign in Malaysia.
@@ -92,7 +94,8 @@ Return one JSON object with only these keys, omitting any key the text does not 
 - platform: one of xiaohongshu, tiktok, instagram, youtube
 - format: short_video or photo_post
 - count: number of posts per creator (integer)
-- feeAmount: fixed fee per creator in RM (integer), only if a cash amount is stated
+- feeAmount: fixed fee per creator in RM (integer), only if a cash amount is stated; for a range, the highest
+- feeMin: for a stated cash range per creator (e.g. "RM 300-500"), the lowest; omit otherwise
 Write values in the language of the input. Output JSON only.`;
 
 export interface BriefParseResult {
@@ -113,10 +116,10 @@ export async function parseBrief(text: string): Promise<BriefParseResult> {
     const raw = await chatJSON(BRIEF_SYSTEM.replace("{TODAY}", today()), text.slice(0, 6000), { kind: "brief-parse" });
     const ai = BriefOut.safeParse(raw);
     if (!ai.success) throw new AiUnavailable("schema");
-    const { platform: p, format: f, count, feeAmount, title, ...fields } = ai.data;
+    const { platform: p, format: f, count, feeAmount, feeMin, title, ...fields } = ai.data;
     const fromAi: Partial<CampaignBrief> = clean(fields) as Partial<CampaignBrief>;
     if (p || f || count) fromAi.deliverable = { platform: (p ?? "tiktok") as Platform, format: (f ?? "short_video") as ContentFormat, count: count ?? 1 };
-    if (feeAmount) fromAi.reward = { type: "fixed", amount: feeAmount };
+    if (feeAmount) fromAi.reward = cashFee(feeMin && feeMin < feeAmount ? feeMin : feeAmount, feeAmount);
     // Labelled lines the rules read are exact and win; on free text the model beats the rules' guesses,
     // and the rules still fill whatever the model left out.
     const exact = Object.fromEntries(rules.labelled.map((k) => [k, rules.patch[k]])) as Partial<CampaignBrief>;

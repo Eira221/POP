@@ -21,6 +21,8 @@ export function useRewardLabel() {
         return opts.long && r.detail ? `${base} ${tx(r.detail)}` : base;
       }
       case "creator_quote":
+        // 优化3: a cash range; the creator quotes once inside it.
+        if (r.amount && r.min != null) return t("range", { min: formatRM(r.min), max: formatRM(r.amount) });
         return r.amount ? t("quoteUpTo", { amount: formatRM(r.amount) }) : t("quote");
       default:
         return t("none");

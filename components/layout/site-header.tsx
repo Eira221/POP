@@ -10,13 +10,6 @@ import { Logo } from "./logo";
 import { LanguageSwitcher } from "./language-switcher";
 import { cn, EASE } from "@/lib/utils";
 
-const NAV = [
-  { href: "/#how", key: "howItWorks" },
-  { href: "/#creators", key: "creators" },
-  { href: "/#story", key: "caseStudies" },
-  { href: "/signup", key: "forCreators" },
-] as const;
-
 export function SiteHeader() {
   const t = useTranslations("nav");
   const [scrolled, setScrolled] = useState(false);
@@ -54,14 +47,6 @@ export function SiteHeader() {
           <Logo />
         </Link>
 
-        <nav className="hidden items-center gap-8 md:flex" aria-label="Main">
-          {NAV.map((item) => (
-            <Link key={item.key} href={item.href} className="text-sm text-ink-muted transition-colors duration-200 hover:text-ink">
-              {t(item.key)}
-            </Link>
-          ))}
-        </nav>
-
         <div className="hidden items-center gap-5 md:flex">
           <LanguageSwitcher />
           <Link href="/login" className="text-sm text-ink transition-colors hover:text-sambal">
@@ -94,25 +79,7 @@ export function SiteHeader() {
             transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
             className="fixed inset-x-0 bottom-0 top-16 z-40 flex flex-col bg-canvas px-5 pb-8 pt-6 md:hidden"
           >
-            <nav className="flex flex-col" aria-label="Mobile">
-              {NAV.map((item, i) => (
-                <motion.div
-                  key={item.key}
-                  initial={{ opacity: 0, y: reduce ? 0 : 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, ease: EASE, delay: reduce ? 0 : 0.04 * i }}
-                >
-                  <Link
-                    href={item.href}
-                    onClick={() => setOpen(false)}
-                    className="block border-b border-line py-4 font-display text-[32px] leading-tight text-ink"
-                  >
-                    {t(item.key)}
-                  </Link>
-                </motion.div>
-              ))}
-            </nav>
-            <div className="mt-auto flex flex-col gap-3">
+            <div className="flex flex-col gap-3">
               <LanguageSwitcher className="self-start" />
               <Button asChild variant="outline" size="lg">
                 <Link href="/login" onClick={() => setOpen(false)}>{t("login")}</Link>

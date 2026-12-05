@@ -56,7 +56,7 @@ export interface AiRun {
 }
 
 export interface DB {
-  schema: 4;
+  schema: 5;
   secret: string;
   users: UserRow[];
   stores: Store[];
@@ -78,7 +78,7 @@ const FILE = path.resolve(process.cwd(), process.env.POP_DB_FILE || ".data/pop-d
 export function seed(secret = crypto.randomBytes(32).toString("hex")): DB {
   const now = new Date().toISOString();
   return {
-    schema: 4,
+    schema: 5,
     secret,
     users: [
       // The two test accounts in TEST-ACCOUNTS.md. Keep them: the demo script and the login page use them.
@@ -114,7 +114,7 @@ function load(): DB {
   // English and personas with evidence. Older files are reseeded.
   try {
     const raw = JSON.parse(fs.readFileSync(FILE, "utf8")) as DB;
-    if (raw.schema === 4) return raw;
+    if (raw.schema === 5) return raw;
   } catch {
     /* no file yet, or unreadable: start from the seed */
   }
@@ -132,7 +132,7 @@ function persist(db: DB) {
 
 export function read(): DB {
   // A dev server that was running before an upgrade still holds the old data in memory: reload it.
-  if (!g.__popDb || g.__popDb.schema !== 4) g.__popDb = load();
+  if (!g.__popDb || g.__popDb.schema !== 5) g.__popDb = load();
   return g.__popDb;
 }
 

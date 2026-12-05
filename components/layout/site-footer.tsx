@@ -8,17 +8,8 @@ export function SiteFooter() {
 
   const columns = [
     {
-      title: t("product"),
-      links: [
-        { href: "/#how", label: t("howItWorks") },
-        { href: "/#story", label: t("caseStudies") },
-        { href: "/#faq", label: t("pricing") },
-      ],
-    },
-    {
       title: t("creators"),
       links: [
-        { href: "/#creators", label: t("browseCreators") },
         { href: "/signup", label: t("joinAsCreator") },
         { href: "/login", label: t("creatorLogin") },
       ],
@@ -35,7 +26,7 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-line">
-      <div className="container grid gap-12 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)] md:py-20">
+      <div className="container grid gap-12 py-16 md:grid-cols-[1.4fr_repeat(2,1fr)] md:py-20">
         <div className="flex flex-col gap-4">
           <Logo />
           <p className="max-w-[260px] text-sm text-ink-muted">{t("tagline")}</p>

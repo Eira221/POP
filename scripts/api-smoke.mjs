@@ -125,9 +125,13 @@ console.log("quote once (优化2)");
 const camp = { ...mb.activities.find((a) => a.id === "act-oat"), id: "act-smoke-c", title: "Smoke campaign", personas: [], candidates: [] };
 r = await call("/activities", { token: amy, body: camp });
 ok(r.status === 200, "merchant saves a campaign with no personas");
-r = await call("/activities/act-smoke-c/invites", { token: amy, body: { creatorIds: [miaId], fee: { type: "creator_quote", amount: 800 } } });
+r = await call("/activities/act-smoke-c/invites", { token: amy, body: { creatorIds: [miaId], fee: { type: "creator_quote", min: 500, amount: 800 } } });
 const qid = (await call("/bootstrap", { token: mia })).data.collabs.find((c) => c.activityId === "act-smoke-c")?.id;
 ok(r.status === 200 && qid, "invite with creator quotes reaches the creator");
+r = await call(`/collabs/${qid}/commands`, { token: mia, body: { action: { type: "creator_quote", amount: 900 } } });
+ok(r.status === 422 && r.data.code === "QUOTE_OUT_OF_RANGE", `quote above the store's max → 422 (${r.data.code})`);
+r = await call(`/collabs/${qid}/commands`, { token: mia, body: { action: { type: "creator_quote", amount: 400 } } });
+ok(r.status === 422 && r.data.code === "QUOTE_OUT_OF_RANGE", `quote below the store's min → 422 (${r.data.code})`);
 r = await call(`/collabs/${qid}/commands`, { token: mia, body: { action: { type: "creator_quote", amount: 650 } } });
 ok(r.status === 200 && r.data.collab.stage === "quoted" && r.data.collab.quote === 650, "creator quotes once → quoted");
 r = await call(`/collabs/${qid}/commands`, { token: mia, body: { action: { type: "creator_quote", amount: 500 } } });
@@ -160,6 +164,8 @@ ok((await call("/ai/personas", { token: mia, body: { insights } })).status === 4
 console.log("brief auto-fill without labels (优化2)");
 r = await call("/ai/brief-parse", { token: amy, body: { text: "12, Jalan Telawi 3, Bangsar Baru, 59100 Kuala Lumpur\n工作日 11:30–14:00\n2026–12–22\n不要提“最便宜”，不要和其他品牌比较" } });
 ok(r.status === 200 && ["address", "visitSlots", "draftDue"].every((k) => r.data.filled.includes(k)) && r.data.patch.avoid, `unlabelled lines fill address/visit/draft + avoid (${r.data.filled?.join(",")})`);
+r = await call("/ai/brief-parse", { token: amy, body: { text: "Three creators to film our oat latte, RM 300-500 each, TikTok video." } });
+ok(r.status === 200 && r.data.patch.reward?.min === 300 && r.data.patch.reward?.amount === 500, `a cash range fills min/max (优化3) (${JSON.stringify(r.data.patch.reward)})`);
 
 console.log("reset");
 await call("/demo/reset", { token: amy, body: {} });

@@ -6,8 +6,8 @@ import { AuthShowcase } from "./auth-showcase";
 import { FadeUp } from "./fade-up";
 
 /**
- * Two-column auth layout (优化2, after sojet.com.au): the form on a quiet light column, and a dark
- * product panel on the right that runs a live match on the creator library.
+ * Two-column auth layout (优化2, after sojet.com.au): the form on a quiet light column, and a light
+ * stage on the right (优化3) where phones cycle through posts from the creator library.
  */
 export function AuthShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("auth");
