@@ -91,6 +91,17 @@
       },
       "lineNoReach": "{n} 位真实博主 · 播放数据待补",
       "quoteLater": "报价待谈"
+    },
+    "stage": {
+      "steps": {
+        "matched": "匹配",
+        "filming": "到店拍摄",
+        "published": "发布"
+      },
+      "published": "已发布",
+      "filmingAt": "正在 {place} 拍摄",
+      "matched": "已匹配 {n} 位达人",
+      "checkedIn": "已到店打卡"
     }
   },
   "brief": {

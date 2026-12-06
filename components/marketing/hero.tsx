@@ -4,7 +4,8 @@ import { useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/routing";
+import { Link, useRouter } from "@/i18n/routing";
+import { HeroStage } from "./hero-stage";
 import { AIInput, type AIInputHandle } from "@/components/ai/ai-input";
 import { useBriefChips } from "@/components/ai/brief-chips";
 import { Button } from "@/components/ui/button";
@@ -130,7 +131,7 @@ function Ticket({ text, printed, no }: { text: string; printed: boolean; no: num
   );
 }
 
-export function Hero() {
+export function Hero({ visual = "stage" }: { visual?: "ticket" | "stage" } = {}) {
   const t = useTranslations("hero");
   const locale = useLocale();
   // Stable per language, so the typewriter doesn't restart on every render.
@@ -140,7 +141,10 @@ export function Hero() {
   const inputRef = useRef<AIInputHandle>(null);
   const ticketRef = useRef<HTMLDivElement>(null);
 
+  const router = useRouter();
   const start = (text: string) => {
+    // Stage layout (the default since 2026-12-06): no slip to print, so the brief goes straight to the plan.
+    if (visual === "stage") return router.push({ pathname: "/app/brief/new", query: { q: text } });
     setRun({ id: Date.now(), text });
     // On small screens the slip prints below the fold: bring it up.
     requestAnimationFrame(() => {
@@ -148,9 +152,6 @@ export function Hero() {
       if (el && window.innerWidth < 1024) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" });
     });
   };
-
-  // Only the test creator has work photos (the library has none), so the strip shows hers.
-  const works = useMemo(() => ["mia.tandian"], []);
 
   return (
     <section className="relative overflow-hidden pb-16 pt-24 md:pb-24 md:pt-32">
@@ -164,10 +165,11 @@ export function Hero() {
           <div className="mt-8 max-w-[620px] md:mt-10">
             <AIInput ref={inputRef} key={locale} examples={examples} onSubmit={start} label={t("inputLabel")} submitLabel={t("submit")} />
           </div>
-
-          <HeroWorks handles={works} />
         </div>
 
+        {visual === "stage" ? (
+          <HeroStage />
+        ) : (
         <div ref={ticketRef} className="relative mx-auto w-full max-w-[440px] scroll-mt-20" aria-live="polite">
           {/* The ticket slot the slip prints from */}
           <div className="relative z-10 mx-auto flex h-5 items-center justify-center rounded-control bg-kopi shadow-paper">
@@ -201,46 +203,8 @@ export function Hero() {
             ) : null}
           </div>
         </div>
+        )}
       </div>
     </section>
-  );
-}
-
-/** Real food shots from local creators: the product is the people and their work. */
-function HeroWorks({ handles }: { handles: string[] }) {
-  const list = useMemo(
-    () =>
-      {
-        // Three works with distinct photos, from the given creators in turn.
-        const used = new Set<string>();
-        const out: { c: (typeof creators)[number]; w: Work }[] = [];
-        for (const h of handles) {
-          const c = creators.find((x) => x.handle === h);
-          if (!c) continue;
-          for (const w of getProfile(c.id).recentWorks) {
-            if (out.length >= 3) break;
-            if (used.has(w.image)) continue;
-            used.add(w.image);
-            out.push({ c, w });
-          }
-        }
-        return out;
-      },
-    [handles],
-  );
-  return (
-    <div className="mt-10 md:mt-12">
-      <ul className="grid max-w-[620px] grid-cols-3 gap-2 md:gap-3">
-        {list.map(({ c, w }) => (
-          <li key={w.id} className="relative overflow-hidden rounded-control">
-            <img src={w.image} alt="" className="aspect-[4/5] w-full object-cover" />
-            <span className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-kopi/85 to-transparent px-2 pb-2 pt-8 text-[11px] font-medium text-white md:text-xs">
-              <img src={c.avatar} alt="" className="size-5 rounded-full border border-white/60 object-cover" />
-              <span className="truncate">@{c.handle}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

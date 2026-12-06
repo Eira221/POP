@@ -91,6 +91,17 @@
       },
       "lineNoReach": "{n} real creators · plays not in yet",
       "quoteLater": "Quote later"
+    },
+    "stage": {
+      "steps": {
+        "matched": "Matched",
+        "filming": "Visiting",
+        "published": "Published"
+      },
+      "published": "Published",
+      "filmingAt": "Filming at {place}",
+      "matched": "{n} creators matched",
+      "checkedIn": "Checked in at the store"
     }
   },
   "brief": {

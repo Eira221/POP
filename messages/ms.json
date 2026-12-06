@@ -91,6 +91,17 @@
       },
       "lineNoReach": "{n} pencipta sebenar · tontonan belum ada",
       "quoteLater": "Sebut harga kemudian"
+    },
+    "stage": {
+      "steps": {
+        "matched": "Dipadankan",
+        "filming": "Lawatan",
+        "published": "Diterbitkan"
+      },
+      "published": "Diterbitkan",
+      "filmingAt": "Merakam di {place}",
+      "matched": "{n} kreator dipadankan",
+      "checkedIn": "Sudah daftar masuk di kedai"
     }
   },
   "brief": {
