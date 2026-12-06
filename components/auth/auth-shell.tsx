@@ -21,7 +21,6 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <LanguageSwitcher />
         </div>
         <FadeUp className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-12">{children}</FadeUp>
-        <p className="text-xs text-ink-faint">{t("demoNotice")}</p>
       </div>
       <div className="sticky top-0 hidden h-[100svh] lg:block">
         <AuthShowcase />

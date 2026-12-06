@@ -193,7 +193,6 @@
   },
   "auth": {
     "backHome": "Back to home",
-    "demoNotice": "This is a demo. Data stays in your browser.",
     "quote": "See the people first, then agree on the work.",
     "quoteBy": "Real work from local creators, waiting in your workbench.",
     "loginTitle": "Welcome back",
